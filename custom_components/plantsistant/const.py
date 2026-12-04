@@ -68,3 +68,12 @@ STATUS_OPTIONS: Final = [
     STATUS_SENSOR_ISSUE,
     STATUS_NO_SENSORS,
 ]
+
+# Hub options: care tasks in a to-do list (SPEC §8)
+CONF_TODO_ENTITY: Final = "todo_entity"
+CONF_ASSIGNEES: Final = "assignees"  # Better ToDo only
+CONF_TAGS: Final = "tags"  # Better ToDo only
+CONF_ON_CLEAR: Final = "on_clear"
+ON_CLEAR_COMPLETE: Final = "complete"
+ON_CLEAR_REMOVE: Final = "remove"
+DEFAULT_TAGS: Final = "plants"
