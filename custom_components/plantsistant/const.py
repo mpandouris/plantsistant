@@ -37,6 +37,22 @@ DEFAULT_POT_SIZE: Final = "medium"
 # A source that reports nothing valid for this long counts as offline (SPEC §5.6)
 OFFLINE_GRACE: Final = timedelta(hours=2)
 
+# Care logic (SPEC §7)
+DEBOUNCE: Final = timedelta(minutes=30)  # a reading must stay out of range this long
+WATERED_GRACE: Final = timedelta(hours=2)  # after watering, the sensor gets time to catch up
+WATER_RISE: Final = 10.0  # moisture rise (percentage points) that counts as watering...
+WATER_RISE_WINDOW: Final = timedelta(minutes=60)  # ...within this time
+
+# Events (SPEC §8)
+EVENT_CARE_DUE: Final = f"{DOMAIN}_care_due"
+EVENT_CARE_CLEARED: Final = f"{DOMAIN}_care_cleared"
+EVENT_WATERED: Final = f"{DOMAIN}_watered"
+EVENT_STATUS_CHANGED: Final = f"{DOMAIN}_status_changed"
+EVENT_SENSOR_ISSUE: Final = f"{DOMAIN}_sensor_issue"
+
+DATA_CARE_STORE: Final = "care_store"  # hass.data[DOMAIN][DATA_CARE_STORE] -> CareStore
+SERVICE_MARK_WATERED: Final = "mark_watered"
+
 # Plant status values (SPEC §7.2)
 STATUS_OK: Final = "ok"
 STATUS_NEEDS_WATER: Final = "needs_water"

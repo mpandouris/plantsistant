@@ -15,6 +15,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.typing import ConfigType
 
+from .care import CareStore
 from .compat import async_get_device_by_identifier
 from .const import (
     CONF_AGGREGATION,
@@ -24,6 +25,7 @@ from .const import (
     CONF_PRESET_REF,
     CONF_ROUTINES,
     CONF_SOURCES,
+    DATA_CARE_STORE,
     DATA_PRESETS,
     DEFAULT_POT_SIZE,
     DOMAIN,
@@ -31,33 +33,39 @@ from .const import (
 )
 from .presets import DEFAULT_WATER_ROUTINE, PresetLibrary
 from .runtime import PlantRuntime
+from .services import async_register_services
 from .websocket import async_register_websocket_commands
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the integration: preset library and websocket API."""
+    """Set up the integration: preset library, care state, websocket API, services."""
     library = PresetLibrary(hass)
     await library.async_load()
-    hass.data.setdefault(DOMAIN, {})[DATA_PRESETS] = library
+    care_store = CareStore(hass)
+    await care_store.async_load()
+    hass.data.setdefault(DOMAIN, {}).update({DATA_PRESETS: library, DATA_CARE_STORE: care_store})
     async_register_websocket_commands(hass)
+    async_register_services(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up the hub: one device and one runtime per plant."""
     _async_sync_plant_devices(hass, entry)
+    care_store: CareStore = hass.data[DOMAIN][DATA_CARE_STORE]
     runtimes: dict[str, PlantRuntime] = {}
     for subentry in entry.subentries.values():
         if subentry.subentry_type != SUBENTRY_PLANT:
             continue
-        runtime = PlantRuntime(hass, subentry.subentry_id, subentry.data)
+        runtime = PlantRuntime(hass, subentry.subentry_id, subentry.data, care_store)
         runtime.async_start()
         entry.async_on_unload(runtime.async_stop)
         runtimes[subentry.subentry_id] = runtime
+    care_store.prune(set(runtimes))
     entry.runtime_data = runtimes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Adding, editing or removing a plant updates the entry: reload to pick it up.

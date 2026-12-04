@@ -57,9 +57,13 @@ def _state(hass: HomeAssistant, plant: Any, key: str) -> Any:
 
 
 async def test_readings_and_status(
-    hass: HomeAssistant, hub: MockConfigEntry, office: ar.AreaEntry, sensors: SensorFactory
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    sensors: SensorFactory,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Readings are converted; status follows the limits, most actionable first."""
+    """Readings are converted; status follows the limits (after the debounce)."""
     moisture = sensors.sensor("probe", "moisture", "%", 45)
     temp = sensors.sensor("room", "temperature", "°F", 68)
     plant = await _plant(
@@ -77,12 +81,19 @@ async def test_readings_and_status(
 
     sensors.set(temp, 95)  # 35 °C
     await hass.async_block_till_done()
+    assert _state(hass, plant, "status").state == "ok"  # not yet: debounce
+    freezer.tick(timedelta(minutes=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
     status = _state(hass, plant, "status")
     assert status.state == "attention"
     assert status.attributes["problems"][0]["metric"] == "air_temperature"
     assert status.attributes["problems"][0]["status"] == "high"
 
     sensors.set(moisture, 20)  # dry beats too warm
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=31))
+    async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert _state(hass, plant, "status").state == "needs_water"
     assert _state(hass, plant, "soil_moisture").attributes["status"] == "low"

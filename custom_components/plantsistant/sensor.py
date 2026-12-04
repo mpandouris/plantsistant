@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import UnitOfVolume
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -29,6 +30,11 @@ async def async_setup_entry(
             PlantMetricSensor(subentry, runtime, metric_key)
             for metric_key in METRICS
             if metric_key in runtime.sources
+        ]
+        entities += [
+            LastWateredSensor(subentry, runtime),
+            NextWateringSensor(subentry, runtime),
+            WaterAmountSensor(subentry, runtime),
         ]
         async_add_entities(entities, config_subentry_id=plant_id)
 
@@ -71,7 +77,12 @@ class PlantStatusSensor(_PlantEntity):
     @callback
     def _update_from_runtime(self) -> None:
         self._attr_native_value = self._runtime.status
-        self._attr_extra_state_attributes = {"problems": self._runtime.problems()}
+        self._attr_extra_state_attributes = {
+            "problems": self._runtime.problems(),
+            "water_due": self._runtime.water_due,
+            "due_reason": self._runtime.due_reason,
+            "water_amount_ml": self._runtime.water_amount,
+        }
 
 
 class PlantMetricSensor(_PlantEntity):
@@ -100,3 +111,55 @@ class PlantMetricSensor(_PlantEntity):
         for name, value in self._runtime.limits.get(self._metric_key, {}).items():
             attrs[name] = value
         self._attr_extra_state_attributes = attrs
+
+
+class LastWateredSensor(_PlantEntity):
+    """When the plant was last watered, and how it was noticed."""
+
+    _attr_translation_key = "last_watered"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, subentry: ConfigSubentry, runtime: PlantRuntime) -> None:
+        """Initialise the sensor."""
+        super().__init__(subentry, runtime, "last_watered")
+
+    @callback
+    def _update_from_runtime(self) -> None:
+        self._attr_native_value = self._runtime.last_watered
+        care = self._runtime.care_state
+        self._attr_extra_state_attributes = {
+            "source": care.get("last_watered_source"),
+            "user_id": care.get("last_watered_by"),
+        }
+
+
+class NextWateringSensor(_PlantEntity):
+    """When watering is due by the interval (unknown while the moisture sensor decides)."""
+
+    _attr_translation_key = "next_watering"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, subentry: ConfigSubentry, runtime: PlantRuntime) -> None:
+        """Initialise the sensor."""
+        super().__init__(subentry, runtime, "next_watering")
+
+    @callback
+    def _update_from_runtime(self) -> None:
+        self._attr_native_value = self._runtime.next_watering
+
+
+class WaterAmountSensor(_PlantEntity):
+    """Estimated water per watering, from the pot size and the routine."""
+
+    _attr_translation_key = "water_amount"
+    _attr_device_class = SensorDeviceClass.VOLUME
+    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, subentry: ConfigSubentry, runtime: PlantRuntime) -> None:
+        """Initialise the sensor."""
+        super().__init__(subentry, runtime, "water_amount")
+
+    @callback
+    def _update_from_runtime(self) -> None:
+        self._attr_native_value = self._runtime.water_amount
