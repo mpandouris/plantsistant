@@ -61,6 +61,12 @@ Third Reality sensors, the manual checklist done, and a tagged release.
      full checks before publishing) and by hand from the Actions tab. No runs on plain pushes, no nightly.
    - **Branches:** work happens on short branches off `dev` (`feat/…`, `fix/…`, `ci/…`), merged into `dev`
      by PR. Betas are tagged on `dev`. A release is a PR `dev` → `main`, then a tag on `main`.
+   - **Until the first stable release (v0.1.0), `main` is kept level with `dev`** (fast-forward after
+     each beta). Reason: with no stable release, the Marketplace's "Add from a GitHub link" (and HACS)
+     installs from the default branch (`main`) and only offers pre-releases once "beta versions" is
+     turned on for the repo, which is only possible after adding it. Verified in HA 2026.11.3
+     `components/marketplace/repositories/base.py`. After v0.1.0 the Marketplace uses the latest
+     release, and `main` only moves on releases.
 5. **Spike: subentries.** Prove the card can create a plant subentry through our WS API on HA 2025.8
    (SPEC §14 Q2), including for a non-admin user. If it can't, switch to one config entry per plant
    **before** Phase 1.
