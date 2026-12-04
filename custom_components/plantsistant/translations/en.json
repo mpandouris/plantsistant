@@ -178,7 +178,38 @@
       },
       "co2": {
         "name": "CO₂"
+      },
+      "last_watered": {
+        "name": "Last watered"
+      },
+      "next_watering": {
+        "name": "Next watering"
+      },
+      "water_amount": {
+        "name": "Water amount"
       }
+    },
+    "button": {
+      "mark_watered": {
+        "name": "Mark as watered"
+      }
+    }
+  },
+  "services": {
+    "mark_watered": {
+      "name": "Mark as watered",
+      "description": "Records that a plant was watered: clears its watering reminder and restarts its interval.",
+      "fields": {
+        "device_id": {
+          "name": "Plant",
+          "description": "The plant (or plants) you watered."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_a_plant": {
+      "message": "Device {device_id} is not a Plantsistant plant."
     }
   }
 }

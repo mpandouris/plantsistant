@@ -1,45 +1,86 @@
-"""Per-plant runtime: follows the plant's sources and works out readings and status.
+"""Per-plant runtime: follows the plant's sources and looks after its care (SPEC §5-§8).
 
-Event-driven: listens to state changes of the source entities, plus one timer for the
-offline grace period. Debounce, hysteresis and watering logic come with the care-logic
-milestone; for now a reading outside its limits counts immediately.
+Event-driven: it listens to state changes of the source entities and keeps a single
+timer for the next moment something can change on its own (a debounce ending, a
+sensor going offline, an interval watering falling due).
+
+- Readings: units converted, several sources combined, unknown -> offline after 2 h.
+- Limits: a reading must stay out of range for DEBOUNCE before it counts (except right
+  after start-up or when a sensor comes back), and must recover past a margin to clear.
+- Watering: due by sensor, by interval, or by sensor with the interval as fallback.
+- Watering detection: a moisture rise of WATER_RISE within WATER_RISE_WINDOW, or the
+  "mark as watered" button/service.
+- Events: care due / cleared, watered, status changed, sensor issue.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 import logging
 from statistics import fmean
 from typing import Any
 
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
+from .care import (
+    METRIC_HIGH,
+    METRIC_LOW,
+    METRIC_OFFLINE,
+    METRIC_OK,
+    METRIC_UNKNOWN,
+    CareStore,
+    evaluate_limits,
+    parse_dt,
+    water_amount_ml,
+)
 from .const import (
     CONF_AGGREGATION,
+    CONF_AREA_ID,
     CONF_LIMITS,
+    CONF_POT,
+    CONF_ROUTINES,
     CONF_SOURCES,
+    DEBOUNCE,
     DEFAULT_AGGREGATION,
+    EVENT_CARE_CLEARED,
+    EVENT_CARE_DUE,
+    EVENT_SENSOR_ISSUE,
+    EVENT_STATUS_CHANGED,
+    EVENT_WATERED,
     OFFLINE_GRACE,
     STATUS_ATTENTION,
     STATUS_NEEDS_WATER,
     STATUS_NO_SENSORS,
     STATUS_OK,
     STATUS_SENSOR_ISSUE,
+    WATER_RISE,
+    WATER_RISE_WINDOW,
+    WATERED_GRACE,
 )
 from .metrics import METRICS, to_canonical
+from .presets import DEFAULT_WATER_ROUTINE
 
 _LOGGER = logging.getLogger(__name__)
 
-METRIC_OK = "ok"
-METRIC_LOW = "low"
-METRIC_HIGH = "high"
-METRIC_OFFLINE = "offline"
-METRIC_UNKNOWN = "unknown"
+# re-exported for the sensor platform and tests
+__all__ = [
+    "METRIC_HIGH",
+    "METRIC_LOW",
+    "METRIC_OFFLINE",
+    "METRIC_OK",
+    "METRIC_UNKNOWN",
+    "MetricReading",
+    "PlantRuntime",
+]
+
+REASON_SENSOR = "sensor"
+REASON_INTERVAL = "interval"
 
 
 @dataclass(slots=True)
@@ -48,23 +89,47 @@ class MetricReading:
 
     value: float | None = None
     status: str = METRIC_UNKNOWN
+    """Effective status (after debounce)."""
+    candidate: str | None = None
+    """low/high waiting for the debounce to pass."""
+    candidate_since: datetime | None = None
     invalid_since: datetime | None = None
     sources_ok: int = 0
     sources_total: int = 0
 
 
-@dataclass(slots=True)
 class PlantRuntime:
-    """Live state of one plant."""
+    """Live state and care of one plant."""
 
-    hass: HomeAssistant
-    plant_id: str
-    data: Mapping[str, Any]
-    readings: dict[str, MetricReading] = field(default_factory=dict)
-    status: str | None = None
-    _listeners: list[Callable[[], None]] = field(default_factory=list)
-    _unsubs: list[CALLBACK_TYPE] = field(default_factory=list)
-    _timer: CALLBACK_TYPE | None = None
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        plant_id: str,
+        data: Mapping[str, Any],
+        store: CareStore,
+    ) -> None:
+        """Initialise the runtime. Call `async_start` to begin."""
+        self.hass = hass
+        self.plant_id = plant_id
+        self.data = data
+        self.readings: dict[str, MetricReading] = {}
+        self.status: str | None = None
+        self.next_watering: datetime | None = None
+        self._store = store
+        self._care = store.plant(plant_id)
+        self._listeners: list[Callable[[], None]] = []
+        self._unsubs: list[CALLBACK_TYPE] = []
+        self._timer: CALLBACK_TYPE | None = None
+        self._moisture_window: deque[tuple[datetime, float]] = deque()
+        self._started = False
+        self._clear_reason: str | None = None
+
+    # --- data -------------------------------------------------------------------------
+
+    @property
+    def name(self) -> str:
+        """Plant name."""
+        return str(self.data.get(CONF_NAME, ""))
 
     @property
     def sources(self) -> dict[str, list[dict[str, str]]]:
@@ -76,6 +141,39 @@ class PlantRuntime:
         """Metric -> limits (canonical units)."""
         return dict(self.data.get(CONF_LIMITS) or {})
 
+    @property
+    def routine(self) -> dict[str, Any]:
+        """The watering routine."""
+        routines = self.data.get(CONF_ROUTINES) or [DEFAULT_WATER_ROUTINE]
+        return dict(routines[0])
+
+    @property
+    def water_amount(self) -> float | None:
+        """Estimated millilitres per watering (None = until it drains)."""
+        return water_amount_ml(self.routine, self.data.get(CONF_POT))
+
+    @property
+    def last_watered(self) -> datetime | None:
+        """When the plant was last watered."""
+        return parse_dt(self._care.get("last_watered"))
+
+    @property
+    def care_state(self) -> dict[str, Any]:
+        """Persisted care state (read-only use)."""
+        return dict(self._care)
+
+    @property
+    def water_due(self) -> bool:
+        """Whether watering is due now."""
+        return bool(self._care.get("water_due"))
+
+    @property
+    def due_reason(self) -> str | None:
+        """Why watering is due: `sensor` or `interval`."""
+        return self._care.get("due_reason") if self.water_due else None
+
+    # --- lifecycle --------------------------------------------------------------------
+
     @callback
     def async_start(self) -> None:
         """Start following the sources."""
@@ -84,7 +182,8 @@ class PlantRuntime:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, entity_ids, self._on_source_change)
             )
-        self._evaluate()
+        self._evaluate(source_changed=False)
+        self._started = True
 
     @callback
     def async_stop(self) -> None:
@@ -98,7 +197,7 @@ class PlantRuntime:
 
     @callback
     def async_add_listener(self, update: Callable[[], None]) -> CALLBACK_TYPE:
-        """Call `update` whenever readings or status change."""
+        """Call `update` whenever readings, status or care change."""
         self._listeners.append(update)
 
         @callback
@@ -108,27 +207,48 @@ class PlantRuntime:
         return remove
 
     @callback
+    def async_mark_watered(self, source: str = "user", user_id: str | None = None) -> None:
+        """Record a watering (button, service or to-do tick) and re-evaluate."""
+        self._record_watering(source, user_id)
+        self._evaluate(source_changed=False)
+
+    def _record_watering(self, source: str, user_id: str | None = None) -> None:
+        now = dt_util.utcnow()
+        self._care["last_watered"] = now.isoformat()
+        self._care["last_watered_source"] = source
+        self._care["last_watered_by"] = user_id
+        self._store.async_schedule_save()
+        self._moisture_window.clear()
+        self._fire(
+            EVENT_WATERED, {"source": source, "user_id": user_id, "amount_ml": self.water_amount}
+        )
+        self._clear_reason = "watered"
+
+    # --- evaluation -------------------------------------------------------------------
+
+    @callback
     def _on_source_change(self, event: Event[EventStateChangedData]) -> None:
-        self._evaluate()
+        self._evaluate(source_changed=True)
 
     @callback
     def _on_timer(self, _now: datetime) -> None:
         self._timer = None
-        self._evaluate()
+        self._evaluate(source_changed=False)
 
     @callback
-    def _evaluate(self) -> None:
+    def _evaluate(self, *, source_changed: bool) -> None:
         now = dt_util.utcnow()
+        checks: list[datetime] = []
         sources = self.sources
         limits = self.limits
         aggregation = dict(self.data.get(CONF_AGGREGATION) or {})
-        next_check: datetime | None = None
 
         for metric_key, items in sources.items():
             metric = METRICS.get(metric_key)
             if metric is None:
                 continue
             reading = self.readings.setdefault(metric_key, MetricReading())
+            before = reading.status
             values: list[float] = []
             for item in items:
                 state = self.hass.states.get(item["entity_id"])
@@ -147,51 +267,142 @@ class PlantRuntime:
             if values:
                 reading.invalid_since = None
                 reading.value = _aggregate(values, aggregation.get(metric_key, DEFAULT_AGGREGATION))
-                lim = limits.get(metric_key, {})
-                if "min" in lim and reading.value < lim["min"]:
-                    reading.status = METRIC_LOW
-                elif "max" in lim and reading.value > lim["max"]:
-                    reading.status = METRIC_HIGH
+                current = (
+                    reading.status if reading.status in (METRIC_LOW, METRIC_HIGH) else METRIC_OK
+                )
+                target = evaluate_limits(metric, reading.value, limits.get(metric_key, {}), current)
+                if target == METRIC_OK or target == reading.status:
+                    reading.status = target
+                    reading.candidate = reading.candidate_since = None
+                elif reading.status in (METRIC_UNKNOWN, METRIC_OFFLINE):
+                    # start-up, or a sensor coming back: no reason to wait
+                    reading.status = target
+                    reading.candidate = reading.candidate_since = None
                 else:
-                    reading.status = METRIC_OK
-                continue
-
-            # no valid value: unknown during the grace period, then offline
-            reading.value = None
-            if reading.invalid_since is None:
-                reading.invalid_since = now
-            offline_at = reading.invalid_since + OFFLINE_GRACE
-            if now >= offline_at:
-                reading.status = METRIC_OFFLINE
+                    if reading.candidate != target:
+                        reading.candidate, reading.candidate_since = target, now
+                    assert reading.candidate_since is not None
+                    if now - reading.candidate_since >= DEBOUNCE:
+                        reading.status = target
+                        reading.candidate = reading.candidate_since = None
+                    else:
+                        checks.append(reading.candidate_since + DEBOUNCE)
+                if metric_key == "soil_moisture" and source_changed:
+                    self._detect_watering(now, reading.value)
             else:
-                reading.status = METRIC_UNKNOWN
-                next_check = offline_at if next_check is None else min(next_check, offline_at)
+                reading.value = None
+                reading.candidate = reading.candidate_since = None
+                if reading.invalid_since is None:
+                    reading.invalid_since = now
+                offline_at = reading.invalid_since + OFFLINE_GRACE
+                if now >= offline_at:
+                    reading.status = METRIC_OFFLINE
+                else:
+                    reading.status = METRIC_UNKNOWN
+                    checks.append(offline_at)
+
+            if reading.status == METRIC_OFFLINE and before != METRIC_OFFLINE and self._started:
+                self._fire(
+                    EVENT_SENSOR_ISSUE,
+                    {"metric": metric_key, "entities": [s["entity_id"] for s in items]},
+                )
 
         for metric_key in [m for m in self.readings if m not in sources]:
             del self.readings[metric_key]
 
+        self._update_water_due(now, checks)
+
+        old_status = self.status
         self.status = self._plant_status()
+        if self._started and old_status != self.status:
+            self._fire(
+                EVENT_STATUS_CHANGED,
+                {"old": old_status, "new": self.status, "problems": self.problems()},
+            )
+
         if self._timer:
             self._timer()
             self._timer = None
-        if next_check is not None:
-            self._timer = async_call_later(
-                self.hass, max((next_check - now).total_seconds(), 0) + 1, self._on_timer
-            )
+        if checks:
+            delay = max((min(checks) - now).total_seconds(), 0) + 1
+            self._timer = async_call_later(self.hass, delay, self._on_timer)
         for update in list(self._listeners):
             update()
 
+    def _detect_watering(self, now: datetime, value: float) -> None:
+        """Count a quick moisture rise as a watering."""
+        window = self._moisture_window
+        while window and now - window[0][0] > WATER_RISE_WINDOW:
+            window.popleft()
+        lowest = min((v for _, v in window), default=value)
+        window.append((now, value))
+        if value - lowest >= WATER_RISE:
+            _LOGGER.debug(
+                "%s: moisture rose %.1f -> %.1f, counting as watered", self.name, lowest, value
+            )
+            self._record_watering("sensor")
+            window.append((now, value))
+
+    def _update_water_due(self, now: datetime, checks: list[datetime]) -> None:
+        routine = self.routine
+        trigger = routine.get("trigger", "sensor_or_interval")
+        moisture = self.readings.get("soil_moisture")
+        moisture_online = moisture is not None and moisture.status in (
+            METRIC_OK,
+            METRIC_LOW,
+            METRIC_HIGH,
+        )
+        use_sensor = trigger == "sensor" or (trigger == "sensor_or_interval" and moisture_online)
+        last = self.last_watered
+        since = parse_dt(self._care.get("since")) or now
+
+        if use_sensor:
+            self.next_watering = None
+            recently = last is not None and now - last < WATERED_GRACE
+            due = moisture_online and moisture is not None and moisture.status == METRIC_LOW
+            if due and recently and last is not None:
+                due = False
+                checks.append(last + WATERED_GRACE)
+            reason = REASON_SENSOR
+        else:
+            due_at = (last or since) + timedelta(days=int(routine.get("every_days", 7)))
+            self.next_watering = due_at
+            due = now >= due_at
+            if not due:
+                checks.append(due_at)
+            reason = REASON_INTERVAL
+
+        if due and not self.water_due:
+            self._care["water_due"] = True
+            self._care["due_reason"] = reason
+            self._store.async_schedule_save()
+            self._fire(
+                EVENT_CARE_DUE,
+                {"routine": "water", "reason": reason, "amount_ml": self.water_amount},
+            )
+        elif not due and self.water_due:
+            self._care["water_due"] = False
+            self._care["due_reason"] = None
+            self._store.async_schedule_save()
+            self._fire(
+                EVENT_CARE_CLEARED,
+                {"routine": "water", "reason": self._clear_reason or "recovered"},
+            )
+        self._clear_reason = None
+
     def _plant_status(self) -> str | None:
         """Plant status (SPEC §7.2), most actionable first."""
-        if not self.readings:
-            return STATUS_NO_SENSORS
         statuses = {k: r.status for k, r in self.readings.items()}
-        if statuses.get("soil_moisture") == METRIC_LOW:
+        if self.water_due:
             return STATUS_NEEDS_WATER
-        if any(s in (METRIC_LOW, METRIC_HIGH) for s in statuses.values()):
+        if any(s in (METRIC_LOW, METRIC_HIGH) for k, s in statuses.items() if k != "soil_moisture"):
             return STATUS_ATTENTION
+        if statuses.get("soil_moisture") == METRIC_HIGH:
+            return STATUS_ATTENTION  # too wet
         if any(s == METRIC_OFFLINE for s in statuses.values()):
             return STATUS_SENSOR_ISSUE
+        if not statuses:
+            return STATUS_NO_SENSORS
         if all(s == METRIC_UNKNOWN for s in statuses.values()):
             return None
         return STATUS_OK
@@ -209,6 +420,17 @@ class PlantRuntime:
             for key, r in self.readings.items()
             if r.status in (METRIC_LOW, METRIC_HIGH, METRIC_OFFLINE)
         ]
+
+    def _fire(self, event_type: str, extra: dict[str, Any]) -> None:
+        self.hass.bus.async_fire(
+            event_type,
+            {
+                "plant_id": self.plant_id,
+                "name": self.name,
+                "area_id": self.data.get(CONF_AREA_ID),
+                **extra,
+            },
+        )
 
 
 def _aggregate(values: list[float], mode: str) -> float:

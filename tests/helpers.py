@@ -134,3 +134,47 @@ def suggested(data_schema: Any, section_key: str | None, field: str) -> Any:
 def field_names(data_schema: Any) -> list[str]:
     """Top-level field names of a form."""
     return [str(k) for k in data_schema.schema]
+
+
+async def create_plant(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    area_id: str,
+    sources: dict[str, list[str]],
+    limits: dict[str, Any] | None = None,
+    *,
+    name: str = "Test plant",
+    aggregation: dict[str, str] | None = None,
+    routines: list[dict[str, Any]] | None = None,
+    pot: dict[str, Any] | None = None,
+) -> ConfigSubentry:
+    """Create a plant directly (no flow) and wait for the hub to reload."""
+    from custom_components.plantsistant.plant import (
+        async_create_plant,
+        build_plant_data,
+        normalize_sources,
+    )
+
+    data = build_plant_data(
+        name=name,
+        area_id=area_id,
+        sources=normalize_sources(hass, hub, sources),
+        limits=limits or {},
+        aggregation=aggregation,
+        routines=routines,
+        pot=pot,
+    )
+    subentry = async_create_plant(hass, hub, data)
+    await hass.async_block_till_done()
+    return subentry
+
+
+def entity_state(
+    hass: HomeAssistant, plant: ConfigSubentry, key: str, domain: str = "sensor"
+) -> Any:
+    """State of one of a plant's entities."""
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{plant.subentry_id}_{key}")
+    assert entity_id is not None, key
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state

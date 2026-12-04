@@ -1,0 +1,8 @@
+mark_watered:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: plantsistant
+          multiple: true

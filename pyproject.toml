@@ -21,7 +21,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D103", "D401"]
-"scripts/*" = ["D"]
+"scripts/*" = ["D", "E501"]
 "assets/*" = ["D", "E501"]
 
 [tool.ruff.lint.isort]
