@@ -14,8 +14,17 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 
 from .compat import vol
-from .const import CONF_AREA_ID, DOMAIN, SUBENTRY_PLANT
-from .plant import PlantValidationError, async_create_plant, validate_plant_input
+from .const import CONF_AREA_ID, CONF_SOURCES, DATA_PRESETS, DOMAIN
+from .plant import (
+    PlantValidationError,
+    async_create_plant,
+    build_plant_data,
+    normalize_sources,
+    plant_subentries,
+    suggest_area_sources,
+    validate_basics,
+)
+from .presets import PresetLibrary
 
 
 @callback
@@ -23,6 +32,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
     websocket_api.async_register_command(hass, ws_list_plants)
     websocket_api.async_register_command(hass, ws_create_plant)
+    websocket_api.async_register_command(hass, ws_list_presets)
 
 
 @callback
@@ -34,9 +44,23 @@ def _get_hub(hass: HomeAssistant) -> ConfigEntry | None:
     return None
 
 
+def _library(hass: HomeAssistant) -> PresetLibrary:
+    library: PresetLibrary = hass.data[DOMAIN][DATA_PRESETS]
+    return library
+
+
 @callback
 def _plant_dict(subentry_id: str, title: str, data: Any) -> dict[str, Any]:
-    return {"plant_id": subentry_id, "name": title, "area_id": data.get(CONF_AREA_ID)}
+    return {
+        "plant_id": subentry_id,
+        "name": title,
+        "area_id": data.get(CONF_AREA_ID),
+        "preset_ref": data.get("preset_ref"),
+        "sources": {
+            metric: [s["entity_id"] for s in items]
+            for metric, items in data.get(CONF_SOURCES, {}).items()
+        },
+    }
 
 
 @websocket_api.websocket_command({vol.Required("type"): "plantsistant/plants/list"})
@@ -49,13 +73,20 @@ def ws_list_plants(
         connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
         return
     connection.send_result(
-        msg["id"],
-        [
-            _plant_dict(sub.subentry_id, sub.title, sub.data)
-            for sub in entry.subentries.values()
-            if sub.subentry_type == SUBENTRY_PLANT
-        ],
+        msg["id"], [_plant_dict(p.subentry_id, p.title, p.data) for p in plant_subentries(entry)]
     )
+
+
+@websocket_api.websocket_command({vol.Required("type"): "plantsistant/presets/list"})
+@callback
+def ws_list_presets(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """List presets (household first, then built-in)."""
+    if _get_hub(hass) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    connection.send_result(msg["id"], [p.as_dict() for p in _library(hass).all()])
 
 
 @websocket_api.websocket_command(
@@ -63,6 +94,9 @@ def ws_list_plants(
         vol.Required("type"): "plantsistant/plant/create",
         vol.Required("name"): str,
         vol.Required("area_id"): str,
+        vol.Optional("preset"): vol.Any(str, None),
+        vol.Optional("sources"): dict,
+        vol.Optional("use_area_suggestions", default=False): bool,
     }
 )
 @callback
@@ -73,10 +107,22 @@ def ws_create_plant(
     if (entry := _get_hub(hass)) is None:
         connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
         return
+    preset = None
+    if msg.get("preset") and (preset := _library(hass).get(msg["preset"])) is None:
+        connection.send_error(msg["id"], "preset_not_found", f"No preset {msg['preset']}")
+        return
     try:
-        data = validate_plant_input(hass, {CONF_NAME: msg["name"], CONF_AREA_ID: msg["area_id"]})
+        name, area_id = validate_basics(
+            hass, {CONF_NAME: msg["name"], CONF_AREA_ID: msg["area_id"]}
+        )
+        suggested = suggest_area_sources(hass, entry, area_id)
+        raw_sources = msg.get("sources")
+        if raw_sources is None and msg["use_area_suggestions"]:
+            raw_sources = suggested
+        sources = normalize_sources(hass, entry, raw_sources or {}, suggested=suggested)
+        data = build_plant_data(name=name, area_id=area_id, sources=sources, preset=preset)
     except PlantValidationError as err:
-        connection.send_error(msg["id"], err.key, f"Invalid {err.field}")
+        connection.send_error(msg["id"], err.key, f"Invalid {err.field} {err.placeholders}")
         return
 
     subentry = async_create_plant(hass, entry, data)

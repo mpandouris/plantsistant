@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "note": "Starting points written for Plantsistant (not copied from any database). Soil moisture is the % a capacitive soil sensor reports. Adjust per plant.",
+  "presets": [
+    {
+      "id": "succulent",
+      "name": "Succulent or cactus (generic)",
+      "icon": "mdi:cactus",
+      "limits": {
+        "soil_moisture": { "min": 5, "max": 35 },
+        "air_temperature": { "min": 10, "max": 35 },
+        "air_humidity": { "min": 15 },
+        "illuminance": { "min": 10000, "max": 80000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 21, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
+      "notes": "Let the soil dry out completely between waterings."
+    },
+    {
+      "id": "tropical_foliage",
+      "name": "Tropical foliage (generic)",
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 30, "max": 70 },
+        "air_temperature": { "min": 16, "max": 30 },
+        "air_humidity": { "min": 50 },
+        "illuminance": { "min": 1500, "max": 25000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Water when the top few cm are dry. Bright, indirect light."
+    },
+    {
+      "id": "fern",
+      "name": "Fern (generic)",
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 50, "max": 85 },
+        "air_temperature": { "min": 16, "max": 27 },
+        "air_humidity": { "min": 60 },
+        "illuminance": { "min": 800, "max": 15000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 4, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
+      "notes": "Keep the soil evenly moist and the air humid."
+    },
+    {
+      "id": "herbs",
+      "name": "Kitchen herbs (generic)",
+      "icon": "mdi:sprout",
+      "limits": {
+        "soil_moisture": { "min": 40, "max": 75 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 10000, "max": 60000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 3, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
+      "notes": "Sunny windowsill. Don't let the pot stand in water."
+    },
+    {
+      "id": "orchid",
+      "name": "Orchid (Phalaenopsis)",
+      "icon": "mdi:flower",
+      "limits": {
+        "soil_moisture": { "min": 20, "max": 60 },
+        "air_temperature": { "min": 18, "max": 30 },
+        "air_humidity": { "min": 50 },
+        "illuminance": { "min": 3000, "max": 20000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
+      "notes": "In bark, sensors read low. Water when the roots turn silvery."
+    },
+    {
+      "id": "flowering",
+      "name": "Flowering houseplant (generic)",
+      "icon": "mdi:flower-tulip",
+      "limits": {
+        "soil_moisture": { "min": 35, "max": 70 },
+        "air_temperature": { "min": 15, "max": 28 },
+        "air_humidity": { "min": 45 },
+        "illuminance": { "min": 3000, "max": 30000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Keep slightly moist while flowering."
+    },
+    {
+      "id": "monstera",
+      "name": "Monstera (Swiss cheese plant)",
+      "aliases": ["Monstera deliciosa", "Swiss cheese plant"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 30, "max": 70 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 1500, "max": 30000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Let the top few cm dry out between waterings."
+    },
+    {
+      "id": "snake_plant",
+      "name": "Snake plant",
+      "aliases": ["Sansevieria", "Dracaena trifasciata", "Mother-in-law's tongue"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 15, "max": 60 },
+        "air_temperature": { "min": 13, "max": 32 },
+        "air_humidity": { "min": 30 },
+        "illuminance": { "min": 500, "max": 30000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 14, "amount": { "mode": "pot_fraction", "fraction": 0.15 } }],
+      "notes": "Very forgiving. Overwatering is the main risk."
+    },
+    {
+      "id": "pothos",
+      "name": "Pothos",
+      "aliases": ["Epipremnum aureum", "Devil's ivy"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 25, "max": 70 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 1000, "max": 25000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Droopy leaves mean it is thirsty."
+    },
+    {
+      "id": "peace_lily",
+      "name": "Peace lily",
+      "aliases": ["Spathiphyllum"],
+      "icon": "mdi:flower",
+      "limits": {
+        "soil_moisture": { "min": 40, "max": 80 },
+        "air_temperature": { "min": 16, "max": 30 },
+        "air_humidity": { "min": 50 },
+        "illuminance": { "min": 800, "max": 15000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
+      "notes": "Likes evenly moist soil and wilts dramatically when dry."
+    },
+    {
+      "id": "zz_plant",
+      "name": "ZZ plant",
+      "aliases": ["Zamioculcas zamiifolia"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 10, "max": 50 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 30 },
+        "illuminance": { "min": 500, "max": 25000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 14, "amount": { "mode": "pot_fraction", "fraction": 0.15 } }],
+      "notes": "Stores water in its roots. Let it dry out fully."
+    },
+    {
+      "id": "spider_plant",
+      "name": "Spider plant",
+      "aliases": ["Chlorophytum comosum"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 30, "max": 70 },
+        "air_temperature": { "min": 12, "max": 29 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 1000, "max": 25000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": ""
+    },
+    {
+      "id": "fiddle_leaf_fig",
+      "name": "Fiddle leaf fig",
+      "aliases": ["Ficus lyrata"],
+      "icon": "mdi:tree",
+      "limits": {
+        "soil_moisture": { "min": 30, "max": 65 },
+        "air_temperature": { "min": 16, "max": 29 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 3000, "max": 40000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Dislikes being moved and cold draughts."
+    },
+    {
+      "id": "rubber_plant",
+      "name": "Rubber plant",
+      "aliases": ["Ficus elastica"],
+      "icon": "mdi:tree",
+      "limits": {
+        "soil_moisture": { "min": 25, "max": 65 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 2000, "max": 35000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 8, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": ""
+    },
+    {
+      "id": "aloe_vera",
+      "name": "Aloe vera",
+      "icon": "mdi:cactus",
+      "limits": {
+        "soil_moisture": { "min": 5, "max": 40 },
+        "air_temperature": { "min": 13, "max": 32 },
+        "air_humidity": { "min": 20 },
+        "illuminance": { "min": 5000, "max": 60000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 21, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
+      "notes": "Water deeply but rarely."
+    },
+    {
+      "id": "basil",
+      "name": "Basil",
+      "icon": "mdi:sprout",
+      "limits": {
+        "soil_moisture": { "min": 40, "max": 75 },
+        "air_temperature": { "min": 15, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 10000, "max": 60000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 3, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
+      "notes": "Water at the base, not over the leaves."
+    },
+    {
+      "id": "calathea",
+      "name": "Calathea (prayer plant)",
+      "aliases": ["Goeppertia", "Maranta"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 45, "max": 80 },
+        "air_temperature": { "min": 18, "max": 29 },
+        "air_humidity": { "min": 60 },
+        "illuminance": { "min": 800, "max": 15000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": "Sensitive to dry air and hard tap water."
+    },
+    {
+      "id": "chinese_evergreen",
+      "name": "Chinese evergreen",
+      "aliases": ["Aglaonema"],
+      "icon": "mdi:leaf",
+      "limits": {
+        "soil_moisture": { "min": 30, "max": 65 },
+        "air_temperature": { "min": 16, "max": 30 },
+        "air_humidity": { "min": 40 },
+        "illuminance": { "min": 800, "max": 20000 }
+      },
+      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 8, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
+      "notes": ""
+    }
+  ]
+}
