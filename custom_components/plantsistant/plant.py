@@ -322,3 +322,44 @@ def suggest_area_sources(
             if suggested.get("air_temperature") == [same_device_temp[0].entity_id]:
                 del suggested["air_temperature"]
     return suggested
+
+
+@callback
+def move_soil_sensors(
+    hass: HomeAssistant,
+    sources: dict[str, list[dict[str, str]]],
+    *,
+    old_area_id: str | None,
+    new_area_id: str,
+) -> None:
+    """Move the plant's soil sensors to its new area.
+
+    Soil sensors sit in the pot, so when the plant moves rooms they move with it.
+    Only sensors that were in the plant's old area are moved (directly, or through
+    their device), so a sensor deliberately placed elsewhere is left alone. Room
+    sensors are never moved.
+    """
+    if not old_area_id or old_area_id == new_area_id:
+        return
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    moved_devices: set[str] = set()
+    for metric_key, items in sources.items():
+        metric = METRICS.get(metric_key)
+        if metric is None or not metric.exclusive:
+            continue
+        for item in items:
+            entity = ent_reg.async_get(item["entity_id"])
+            if entity is None:
+                continue
+            if entity.area_id == old_area_id:
+                ent_reg.async_update_entity(entity.entity_id, area_id=new_area_id)
+            elif (
+                entity.area_id is None
+                and entity.device_id
+                and entity.device_id not in moved_devices
+            ):
+                device = dev_reg.async_get(entity.device_id)
+                if device is not None and device.area_id == old_area_id:
+                    dev_reg.async_update_device(device.id, area_id=new_area_id)
+                    moved_devices.add(device.id)

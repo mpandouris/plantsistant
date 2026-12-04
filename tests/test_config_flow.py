@@ -12,7 +12,7 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
-from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from .helpers import (
@@ -432,6 +432,17 @@ async def test_edit_plant_moves_area_and_swaps_room_sensors(
     assert plant.data["limits"]["soil_moisture"]["min"] == 18
     assert plant_device(hass, plant).area_id == lounge.id
 
+    # the soil sensor is in the pot and moved too; the room thermometer stays
+    ent_reg = er.async_get(hass)
+    soil_entity = ent_reg.async_get(office_setup["moisture"])
+    assert soil_entity is not None
+    soil_device = dr.async_get(hass).async_get(soil_entity.device_id or "")
+    assert soil_device is not None
+    assert soil_device.area_id == lounge.id
+    room_entity = ent_reg.async_get(office_setup["room_temp"])
+    assert room_entity is not None
+    assert room_entity.area_id == office.id
+
 
 async def test_edit_plant_change_preset_reloads_values(
     hass: HomeAssistant, hub: MockConfigEntry, office: ar.AreaEntry, office_setup: dict[str, str]
@@ -455,3 +466,45 @@ async def test_edit_plant_change_preset_reloads_values(
     )
     assert suggested(result["data_schema"], None, "soil_moisture_min") == 50
     assert suggested(result["data_schema"], None, "watering_every_days") == 4
+
+
+async def test_edit_without_moving_leaves_sensors_alone(
+    hass: HomeAssistant, hub: MockConfigEntry, office: ar.AreaEntry, office_setup: dict[str, str]
+) -> None:
+    """Sensors only move when the plant moves: renaming keeps everything in place."""
+    await _add_plant(
+        hass, hub, "Spiky", office.id, soil={"soil_moisture": [office_setup["moisture"]]}
+    )
+    ent_reg = er.async_get(hass)
+    soil_entity = ent_reg.async_get(office_setup["moisture"])
+    assert soil_entity is not None
+    lounge = ar.async_get(hass).async_create("Lounge")
+    # the user moved the sensor device on purpose; editing the plant must not undo that
+    dr.async_get(hass).async_update_device(soil_entity.device_id or "", area_id=lounge.id)
+
+    [plant] = plants(hass, hub.entry_id)
+    result = await hass.config_entries.subentries.async_init(
+        (hub.entry_id, SUBENTRY_PLANT),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": plant.subentry_id},
+    )
+    result = await _configure(
+        hass, result["flow_id"], {CONF_NAME: "Spiky the Second", CONF_AREA_ID: office.id}
+    )
+    result = await _configure(
+        hass, result["flow_id"], {"soil": {"soil_moisture": [office_setup["moisture"]]}, "room": {}}
+    )
+    prefilled = {
+        name: value
+        for name in field_names(result["data_schema"])
+        if (value := suggested(result["data_schema"], None, name)) is not None
+    }
+    result = await _configure(hass, result["flow_id"], prefilled)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+    soil_device = dr.async_get(hass).async_get(soil_entity.device_id or "")
+    assert soil_device is not None
+    assert soil_device.area_id == lounge.id  # untouched
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.title == "Spiky the Second"
+    assert plant_device(hass, plant).area_id == office.id

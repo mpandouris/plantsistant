@@ -63,6 +63,7 @@ from .plant import (
     PlantValidationError,
     build_plant_data,
     exclusive_sources_in_use,
+    move_soil_sensors,
     normalize_sources,
     own_entity_ids,
     suggest_area_sources,
@@ -404,6 +405,13 @@ class PlantSubentryFlow(ConfigSubentryFlow):
             )
             if device is not None:
                 dev_reg.async_update_device(device.id, area_id=data[CONF_AREA_ID])
+            # the soil sensors are in the pot, so they moved too
+            move_soil_sensors(
+                self.hass,
+                data[CONF_SOURCES],
+                old_area_id=subentry.data.get(CONF_AREA_ID),
+                new_area_id=data[CONF_AREA_ID],
+            )
         return self.async_update_and_abort(entry, subentry, title=data[CONF_NAME], data=data)
 
 
