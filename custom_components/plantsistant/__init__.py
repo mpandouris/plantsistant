@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import copy
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -13,7 +16,21 @@ from homeassistant.helpers import (
 from homeassistant.helpers.typing import ConfigType
 
 from .compat import async_get_device_by_identifier
-from .const import CONF_AREA_ID, DOMAIN, SUBENTRY_PLANT
+from .const import (
+    CONF_AGGREGATION,
+    CONF_AREA_ID,
+    CONF_LIMITS,
+    CONF_POT,
+    CONF_PRESET_REF,
+    CONF_ROUTINES,
+    CONF_SOURCES,
+    DATA_PRESETS,
+    DEFAULT_POT_SIZE,
+    DOMAIN,
+    SUBENTRY_PLANT,
+)
+from .presets import DEFAULT_WATER_ROUTINE, PresetLibrary
+from .runtime import PlantRuntime
 from .websocket import async_register_websocket_commands
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
@@ -22,14 +39,26 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the integration (websocket API is available even before the hub exists)."""
+    """Set up the integration: preset library and websocket API."""
+    library = PresetLibrary(hass)
+    await library.async_load()
+    hass.data.setdefault(DOMAIN, {})[DATA_PRESETS] = library
     async_register_websocket_commands(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up the hub and one device per plant."""
+    """Set up the hub: one device and one runtime per plant."""
     _async_sync_plant_devices(hass, entry)
+    runtimes: dict[str, PlantRuntime] = {}
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != SUBENTRY_PLANT:
+            continue
+        runtime = PlantRuntime(hass, subentry.subentry_id, subentry.data)
+        runtime.async_start()
+        entry.async_on_unload(runtime.async_stop)
+        runtimes[subentry.subentry_id] = runtime
+    entry.runtime_data = runtimes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Adding, editing or removing a plant updates the entry: reload to pick it up.
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -41,6 +70,34 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate the hub entry and its plants.
+
+    1.1 -> 1.2: plants from 0.0.1 only had name and area; add the care fields.
+    """
+    if entry.version > 1:
+        return False  # downgrade from a future major version
+    if entry.minor_version < 2:
+        for subentry in list(entry.subentries.values()):
+            if subentry.subentry_type != SUBENTRY_PLANT:
+                continue
+            hass.config_entries.async_update_subentry(
+                entry, subentry, data=_with_care_defaults(dict(subentry.data))
+            )
+        hass.config_entries.async_update_entry(entry, minor_version=2)
+    return True
+
+
+def _with_care_defaults(data: dict[str, Any]) -> dict[str, Any]:
+    data.setdefault(CONF_PRESET_REF, None)
+    data.setdefault(CONF_SOURCES, {})
+    data.setdefault(CONF_AGGREGATION, {})
+    data.setdefault(CONF_LIMITS, {})
+    data.setdefault(CONF_ROUTINES, [copy.deepcopy(DEFAULT_WATER_ROUTINE)])
+    data.setdefault(CONF_POT, {"size": DEFAULT_POT_SIZE})
+    return data
+
+
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
@@ -50,7 +107,8 @@ def _async_sync_plant_devices(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Create a device per plant and put new ones in the plant's area.
 
     The area is only set when the device is first created; after that the device's
-    area is the user's to change in HA's device settings.
+    area is the user's to change in HA's device settings (editing the plant's area
+    in Plantsistant also moves the device).
     """
     dev_reg = dr.async_get(hass)
     area_reg = ar.async_get(hass)

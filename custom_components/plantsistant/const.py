@@ -2,16 +2,40 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "plantsistant"
 HUB_TITLE: Final = "Plantsistant"
+DATA_PRESETS: Final = "presets"  # hass.data[DOMAIN][DATA_PRESETS] -> PresetLibrary
 
 # Subentry types
 SUBENTRY_PLANT: Final = "plant"
 
-# Plant data keys
+# Plant data keys (subentry data, SPEC §5-§7)
 CONF_AREA_ID: Final = "area_id"
+CONF_PRESET_REF: Final = "preset_ref"
+CONF_SOURCES: Final = "sources"
+CONF_AGGREGATION: Final = "aggregation"
+CONF_LIMITS: Final = "limits"
+CONF_ROUTINES: Final = "routines"
+CONF_POT: Final = "pot"
+
+# Source origins: picked by the user, or suggested from the plant's area (swapped when
+# the plant moves to another area).
+ORIGIN_USER: Final = "user"
+ORIGIN_AREA: Final = "area"
+
+# Aggregation of several sources for one metric (SPEC §5.2)
+AGGREGATIONS: Final = ("mean", "min", "max", "first")
+DEFAULT_AGGREGATION: Final = "mean"
+
+# Pot sizes and the volume they stand for (SPEC §7.4). Household-adjustable later.
+POT_SIZES: Final = {"small": 500, "medium": 1500, "large": 4000, "xl": 10000}
+DEFAULT_POT_SIZE: Final = "medium"
+
+# A source that reports nothing valid for this long counts as offline (SPEC §5.6)
+OFFLINE_GRACE: Final = timedelta(hours=2)
 
 # Plant status values (SPEC §7.2)
 STATUS_OK: Final = "ok"
