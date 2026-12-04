@@ -49,7 +49,7 @@ jobs:
           zip -r "$GITHUB_WORKSPACE/plantsistant.zip" . -x "__pycache__/*" "*.pyc"
           unzip -l "$GITHUB_WORKSPACE/plantsistant.zip"
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: plantsistant.zip
           prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
