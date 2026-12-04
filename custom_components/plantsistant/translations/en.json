@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Plantsistant",
+        "description": "Adds Plantsistant to Home Assistant. You add your plants afterwards, here or from the Plantsistant card."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Plantsistant is already set up. Add plants to it instead."
+    }
+  },
+  "config_subentries": {
+    "plant": {
+      "initiate_flow": {
+        "user": "Add plant"
+      },
+      "entry_type": "Plant",
+      "step": {
+        "user": {
+          "title": "Add a plant",
+          "data": {
+            "name": "Name",
+            "area_id": "Room"
+          },
+          "data_description": {
+            "name": "What you call this plant, e.g. \"Monstera\" or \"Kitchen basil\".",
+            "area_id": "The room (area) the plant is in."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Give the plant a name.",
+        "area_required": "Choose the room the plant is in.",
+        "area_not_found": "That room no longer exists. Choose another one."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "OK",
+          "needs_water": "Needs water",
+          "needs_care": "Needs care",
+          "attention": "Needs attention",
+          "sensor_issue": "Sensor issue",
+          "no_sensors": "No sensors"
+        }
+      }
+    }
+  }
+}

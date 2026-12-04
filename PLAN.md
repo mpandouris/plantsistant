@@ -38,22 +38,41 @@ Every phase ends with: all tests passing on the whole matrix, installed on Marin
 Third Reality sensors, the manual checklist done, and a tagged release.
 
 ### Phase 0: groundwork (≈1 session)
-1. Private GitHub repo `plantsistant` with branches `main` and `dev`. Licence MIT. ✅ (2026-12-04)
-2. Skeleton: `custom_components/plantsistant/` with `manifest.json` (version 0.0.1,
-   `after_dependencies: ["better_todo", "mobile_app", "openplantbook"]`, `iot_class: calculated`,
-   `integration_type: hub`, `single_config_entry: true`), `hacs.json`, an empty hub config flow, and
-   `translations/en.json`.
-3. Tooling: `ruff` + `mypy` (HA settings), `pytest-homeassistant-custom-component` pinned per HA
-   version, `pre-commit`.
+1. **Public** GitHub repo `plantsistant` with branches `main` and `dev`. Licence MIT. README marked
+   "work in progress". ✅ (2026-12-04)
+2. Skeleton: `custom_components/plantsistant/` with `manifest.json` (`iot_class: calculated`,
+   `integration_type: hub`, `single_config_entry: true`; the version is stamped from the git tag at
+   release), `hacs.json`, the hub config flow, a plant subentry flow (name + area), one status sensor
+   per plant, and `translations/en.json`. `after_dependencies` (Better ToDo, mobile_app, OpenPlantbook) are
+   added together with their adapters. ✅
+3. Tooling: `ruff` (lint + format) + `mypy`, `pytest-homeassistant-custom-component` pinned per HA
+   version (`requirements/min.txt` = HA 2025.8, `requirements_test.txt` = stable, bumped by Dependabot),
+   and a `Makefile` (`make test`, `make test-min`, `make format`, `make release-beta V=…`). Everything runs in
+   Docker, so no local Python is needed. ✅
+   - **Cross-version rule:** anything that differs between HA versions goes through `compat.py`. So far:
+     the schema library (HA 2026.x replaced voluptuous with **probatio**, same API), and device lookup
+     by identifier (`async_get_device(identifiers=…)` deprecated, removed in 2027.8).
+   - HA 2025.8 test env pins `pycares<5`, because its aiodns breaks with pycares 5.
 4. CI (GitHub Actions): `hassfest`, `hacs/action`, lint, and tests on {HA 2025.8 + py3.13, HA stable +
-   py3.14, HA dev + py3.14 (allowed to fail, alerts us)}.
+   py3.14, HA dev + py3.14 (allowed to fail, alerts us)}. Locally, `scripts/test.sh` runs the same tests
+   in Docker (no Python install needed on the PC).
 5. **Spike: subentries.** Prove the card can create a plant subentry through our WS API on HA 2025.8
-   (SPEC §14 Q2). If it can't, switch to one config entry per plant **before** Phase 1.
-6. Deploy to your HA: the same choice as HomeQuest (A Samba recommended / B Studio Code Server /
-   C wait until public). One decision covers both projects.
+   (SPEC §14 Q2), including for a non-admin user. If it can't, switch to one config entry per plant
+   **before** Phase 1.
+   ✅ **Answered 2026-12-04: it works** on HA 2025.8 and 2026.10. `plantsistant/plant/create` called by a
+   non-admin user adds the subentry, the hub reloads, and the plant device lands in its area with its
+   status sensor (`tests/test_websocket.py`). We keep **hub + plant subentries**.
+6. **Release pipeline and getting it onto your HA (decided 2026-12-04: HACS betas).**
+   - Pushing a tag `vX.Y.Z-beta.N` makes GitHub Actions stamp the version into `manifest.json`, zip the
+     integration (`plantsistant.zip`) and publish a GitHub **pre-release**. `vX.Y.Z` (no suffix) → a normal release.
+   - Your HA: HACS → Custom repositories → `mpandouris/plantsistant` (Integration), with **beta versions
+     shown**. New betas appear under Settings → Updates. HACS "Redownload" rolls back to any version, or
+     installs the `dev` branch directly.
+   - Samba/SSH are not needed for deploying. Optional later: Samba to read `home-assistant.log` when
+     debugging.
 
-**Done when:** an empty Plantsistant installs on your HA through the config flow, CI is green on the
-whole matrix, and the subentry spike has an answer.
+**Done when:** `v0.0.1-beta.1` installs on your HA through HACS, the config flow creates the hub,
+a plant can be added, CI is green on the whole matrix, and the subentry spike has an answer.
 
 ### Phase 1: v0.1 plants, sources, presets, watering
 | # | Work | Compatibility notes |
@@ -90,8 +109,8 @@ to-do list (→ counted as watered).
   so check the docs at the time, don't go by memory). Turn them into a checklist here, and close every
   item (metadata, brand icon/logo, docs, screenshots, quality checks, review notes).
 - English docs with screenshots, brand icon, CHANGELOG, example preset pack.
-- Release workflow: tag, then a zip asset and a GitHub release.
-- Make the repo **public** (you). Install through Marketplace "Add from link" on your HA as the final check.
+- Find out whether the Marketplace has a beta channel. If it does, mirror the HACS pre-releases there.
+- Install through Marketplace "Add from link" on your HA as the final check.
 - **Submit to the HA Marketplace** (you send it, since it goes out under your account). Send the
   `hacs/default` PR at the same time, so users on HA before 2026.11 can install it too.
 
@@ -114,6 +133,6 @@ to-do list (→ counted as watered).
 4. Installed over the previous version on your HA. Restart. Plants, limits and open tasks still intact.
 5. Tag and publish the release (zip asset).
 
-## 5. Decisions needed before Phase 0 ends
-1. Deploy method to your HA (shared with HomeQuest): **A Samba** (recommended) / B Studio Code Server / C wait until public.
-2. Which plants go in the built-in preset set (SPEC §14 Q4). This can wait until Phase 1.4.
+## 5. Decisions
+- ✅ 2026-12-04: repo public from day one; development builds reach your HA as HACS betas (§2 Phase 0.6).
+- Open: which plants go in the built-in preset set (SPEC §14 Q4). This can wait until Phase 1.4.

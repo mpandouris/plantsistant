@@ -1,0 +1,47 @@
+[project]
+name = "plantsistant"
+version = "0.0.0"
+description = "Plant care for Home Assistant"
+requires-python = ">=3.13"
+license = "MIT"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "D"]
+ignore = [
+  "D202",  # blank line after docstring
+  "D203",  # conflicts with D211
+  "D213",  # conflicts with D212
+  "D105",  # magic methods
+  "D107",  # __init__ (documented on the class)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103", "D401"]
+"scripts/*" = ["D"]
+
+[tool.ruff.lint.isort]
+# Same ordering Home Assistant uses: homeassistant imports in their own block.
+force-sort-within-sections = true
+combine-as-imports = true
+known-first-party = ["custom_components.plantsistant", "homeassistant"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["custom_components/plantsistant"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_optional = true
+strict_equality = true

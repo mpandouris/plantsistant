@@ -1,0 +1,14 @@
+{
+  "domain": "plantsistant",
+  "name": "Plantsistant",
+  "codeowners": ["@mpandouris"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/mpandouris/plantsistant",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/mpandouris/plantsistant/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.0.0"
+}

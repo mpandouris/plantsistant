@@ -8,7 +8,7 @@ connect.
 
 - Domain: `plantsistant` (Home Assistant → Plant Assistant)
 - Distribution: **goal is a release on the Home Assistant Marketplace**, plus HACS for HA versions
-  before the Marketplace. Private GitHub repo during development, made public for release.
+  before the Marketplace. Public GitHub repo; development builds ship as GitHub pre-releases (HACS betas).
 - Minimum HA: decided in PLAN.md (target: the same compatibility matrix as HomeQuest)
 
 ---

@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # Bumps requirements_test.txt (current stable HA). requirements/min.txt is not
+  # scanned, so it stays pinned to the minimum supported HA on purpose.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly

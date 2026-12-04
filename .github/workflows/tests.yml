@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *" # nightly: catches breakage from new HA dev builds
+  workflow_call: # used by the release workflow, so nothing untested gets released
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: HA 2025.8 / py3.13
+            python: "3.13"
+            install: pip install -r requirements/min.txt
+            mypy: false
+            experimental: false
+          - name: HA stable / py3.14
+            python: "3.14"
+            install: pip install -r requirements_test.txt
+            mypy: true
+            experimental: false
+          - name: HA dev / py3.14
+            python: "3.14"
+            install: pip install --pre --upgrade pytest-homeassistant-custom-component
+            mypy: false
+            experimental: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: ${{ matrix.install }}
+      - if: matrix.mypy
+        run: mypy
+      - run: pytest -q

@@ -1,0 +1,56 @@
+name: Release
+
+# Push a tag to release:
+#   v0.1.0-beta.1  -> GitHub pre-release (HACS shows it when "beta versions" is on)
+#   v0.1.0         -> normal release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  release:
+    needs: [tests, validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
+            echo "::error::Tag '$tag' must look like v1.2.3 or v1.2.3-beta.4"
+            exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if [[ "$tag" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Stamp the version into manifest.json
+        run: |
+          manifest=custom_components/plantsistant/manifest.json
+          jq --arg v "${{ steps.version.outputs.version }}" '.version = $v' "$manifest" > manifest.tmp
+          mv manifest.tmp "$manifest"
+          cat "$manifest"
+
+      - name: Build plantsistant.zip
+        run: |
+          cd custom_components/plantsistant
+          zip -r "$GITHUB_WORKSPACE/plantsistant.zip" . -x "__pycache__/*" "*.pyc"
+          unzip -l "$GITHUB_WORKSPACE/plantsistant.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: plantsistant.zip
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          generate_release_notes: true

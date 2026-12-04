@@ -1,0 +1,4 @@
+# Tests against the minimum supported Home Assistant (2025.8.0, Python 3.13)
+pytest-homeassistant-custom-component==0.13.269
+# HA 2025.8 uses aiodns 3.x, which breaks with pycares 5 (not pinned upstream).
+pycares<5

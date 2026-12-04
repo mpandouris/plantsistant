@@ -1,0 +1,3 @@
+# Tests against current stable Home Assistant (Python 3.14). Bumped by Dependabot.
+pytest-homeassistant-custom-component==0.13.375
+mypy
