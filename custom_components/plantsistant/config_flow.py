@@ -17,6 +17,7 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
+    OptionsFlow,
     SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME
@@ -43,16 +44,23 @@ from .const import (
     AGGREGATIONS,
     CONF_AGGREGATION,
     CONF_AREA_ID,
+    CONF_ASSIGNEES,
     CONF_LIMITS,
+    CONF_ON_CLEAR,
     CONF_POT,
     CONF_PRESET_REF,
     CONF_ROUTINES,
     CONF_SOURCES,
+    CONF_TAGS,
+    CONF_TODO_ENTITY,
     DATA_PRESETS,
     DEFAULT_AGGREGATION,
     DEFAULT_POT_SIZE,
+    DEFAULT_TAGS,
     DOMAIN,
     HUB_TITLE,
+    ON_CLEAR_COMPLETE,
+    ON_CLEAR_REMOVE,
     ORIGIN_AREA,
     ORIGIN_USER,
     POT_SIZES,
@@ -100,6 +108,49 @@ class PlantsistantConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Plants are added as subentries of the hub."""
         return {SUBENTRY_PLANT: PlantSubentryFlow}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Hub settings: where care tasks go."""
+        return PlantsistantOptionsFlow()
+
+
+class PlantsistantOptionsFlow(OptionsFlow):
+    """Hub settings (SPEC §8): the to-do list for care tasks and how they are filed."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """One page of settings."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+
+        options = self.config_entry.options
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_TODO_ENTITY): EntitySelector(EntitySelectorConfig(domain="todo")),
+                vol.Optional(CONF_ASSIGNEES): EntitySelector(
+                    EntitySelectorConfig(domain="person", multiple=True)
+                ),
+                vol.Optional(CONF_TAGS): TextSelector(),
+                vol.Required(CONF_ON_CLEAR, default=ON_CLEAR_COMPLETE): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[ON_CLEAR_COMPLETE, ON_CLEAR_REMOVE], translation_key="on_clear"
+                    )
+                ),
+            }
+        )
+        suggested = {
+            CONF_TODO_ENTITY: options.get(CONF_TODO_ENTITY),
+            # default: everyone in the household
+            CONF_ASSIGNEES: options.get(
+                CONF_ASSIGNEES, sorted(self.hass.states.async_entity_ids("person"))
+            ),
+            CONF_TAGS: options.get(CONF_TAGS, DEFAULT_TAGS),
+            CONF_ON_CLEAR: options.get(CONF_ON_CLEAR, ON_CLEAR_COMPLETE),
+        }
+        return self.async_show_form(
+            step_id="init", data_schema=self.add_suggested_values_to_schema(schema, suggested)
+        )
 
 
 class PlantSubentryFlow(ConfigSubentryFlow):

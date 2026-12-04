@@ -130,6 +130,7 @@ class LastWateredSensor(_PlantEntity):
         self._attr_extra_state_attributes = {
             "source": care.get("last_watered_source"),
             "user_id": care.get("last_watered_by"),
+            "by": care.get("last_watered_by_name"),
         }
 
 

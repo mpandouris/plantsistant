@@ -207,20 +207,30 @@ class PlantRuntime:
         return remove
 
     @callback
-    def async_mark_watered(self, source: str = "user", user_id: str | None = None) -> None:
-        """Record a watering (button, service or to-do tick) and re-evaluate."""
-        self._record_watering(source, user_id)
+    def async_mark_watered(
+        self, source: str = "user", user_id: str | None = None, by: str | None = None
+    ) -> None:
+        """Record a watering (button, service or to-do tick) and re-evaluate.
+
+        `user_id` is the HA user when known; `by` a display name (e.g. from a to-do list
+        that only reports names).
+        """
+        self._record_watering(source, user_id, by)
         self._evaluate(source_changed=False)
 
-    def _record_watering(self, source: str, user_id: str | None = None) -> None:
+    def _record_watering(
+        self, source: str, user_id: str | None = None, by: str | None = None
+    ) -> None:
         now = dt_util.utcnow()
         self._care["last_watered"] = now.isoformat()
         self._care["last_watered_source"] = source
         self._care["last_watered_by"] = user_id
+        self._care["last_watered_by_name"] = by
         self._store.async_schedule_save()
         self._moisture_window.clear()
         self._fire(
-            EVENT_WATERED, {"source": source, "user_id": user_id, "amount_ml": self.water_amount}
+            EVENT_WATERED,
+            {"source": source, "user_id": user_id, "by": by, "amount_ml": self.water_amount},
         )
         self._clear_reason = "watered"
 
@@ -287,8 +297,12 @@ class PlantRuntime:
                         reading.candidate = reading.candidate_since = None
                     else:
                         checks.append(reading.candidate_since + DEBOUNCE)
-                if metric_key == "soil_moisture" and source_changed:
-                    self._detect_watering(now, reading.value)
+                if metric_key == "soil_moisture":
+                    if source_changed:
+                        self._detect_watering(now, reading.value)
+                    elif not self._moisture_window:
+                        # start-up (or after a watering): this reading is the baseline
+                        self._moisture_window.append((now, reading.value))
             else:
                 reading.value = None
                 reading.candidate = reading.candidate_since = None

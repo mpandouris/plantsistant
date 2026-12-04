@@ -58,6 +58,26 @@ data = {
             "single_instance_allowed": "Plantsistant is already set up. Add plants to it instead."
         },
     },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Plantsistant settings",
+                "description": "When a plant needs water, Plantsistant can put a task in a to-do list. Ticking the task off counts as watering the plant.",
+                "data": {
+                    "todo_entity": "To-do list for watering tasks",
+                    "assignees": "Assign tasks to",
+                    "tags": "Tags",
+                    "on_clear": "When the plant has been watered",
+                },
+                "data_description": {
+                    "todo_entity": "Leave empty to turn tasks off. Plantsistant still fires its events (plantsistant_care_due and others) for your own automations.",
+                    "assignees": "Better ToDo lists only: who the task is assigned to.",
+                    "tags": "Better ToDo lists only: comma-separated tags for the task.",
+                    "on_clear": "What happens to the task when the plant gets water some other way (the button, or the sensor noticing).",
+                },
+            }
+        }
+    },
     "config_subentries": {
         "plant": {
             "initiate_flow": {"user": "Add plant", "reconfigure": "Edit plant"},
@@ -120,6 +140,12 @@ data = {
         }
     },
     "selector": {
+        "on_clear": {
+            "options": {
+                "complete": "Tick the task off",
+                "remove": "Remove the task",
+            }
+        },
         "aggregation": {
             "options": {
                 "mean": "Average",

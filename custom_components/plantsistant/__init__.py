@@ -13,6 +13,7 @@ from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
 )
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .care import CareStore
@@ -34,6 +35,7 @@ from .const import (
 from .presets import DEFAULT_WATER_ROUTINE, PresetLibrary
 from .runtime import PlantRuntime
 from .services import async_register_services
+from .tasks import TaskManager
 from .websocket import async_register_websocket_commands
 
 PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
@@ -68,7 +70,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     care_store.prune(set(runtimes))
     entry.runtime_data = runtimes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    # Adding, editing or removing a plant updates the entry: reload to pick it up.
+
+    # Care tasks in the to-do list chosen in the hub options. Wait until HA has started,
+    # so the list (and Better ToDo's services) exist; runs at once if already started.
+    async def _start_tasks(_hass: HomeAssistant) -> None:
+        tasks = TaskManager(hass, entry, runtimes, care_store)
+        entry.async_on_unload(tasks.async_stop)
+        await tasks.async_start()
+
+    entry.async_on_unload(async_at_started(hass, _start_tasks))
+
+    # Adding, editing or removing a plant (or changing options) updates the entry:
+    # reload to pick it up.
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 

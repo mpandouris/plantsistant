@@ -97,6 +97,16 @@ class CareStore:
             self.async_schedule_save()
         return self._plants[plant_id]
 
+    def task(self, plant_id: str) -> dict[str, Any] | None:
+        """Return the plant's open care task {entity_id, id}, if any."""
+        task: dict[str, Any] | None = self.plant(plant_id).get("task")
+        return task
+
+    def set_task(self, plant_id: str, task: dict[str, Any] | None) -> None:
+        """Remember (or forget) the plant's care task."""
+        self.plant(plant_id)["task"] = task
+        self.async_schedule_save()
+
     def prune(self, keep: set[str]) -> None:
         """Forget plants that no longer exist."""
         removed = [p for p in self._plants if p not in keep]
