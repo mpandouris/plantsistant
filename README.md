@@ -18,6 +18,8 @@ New betas then show up under **Settings → Updates**.
 
 ## Development
 
+Work on a branch off `dev` and open a pull request into `dev`. CI (tests on HA 2025.8 and current HA, hassfest, HACS checks) runs when the PR is **ready for review**. Drafts are skipped. Releases go `dev` → `main` by PR.
+
 Tests run in Docker, the same way CI does (no local Python needed):
 
 ```bash

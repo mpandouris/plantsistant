@@ -56,6 +56,11 @@ Third Reality sensors, the manual checklist done, and a tagged release.
 4. CI (GitHub Actions): `hassfest`, `hacs/action`, lint, and tests on {HA 2025.8 + py3.13, HA stable +
    py3.14, HA dev + py3.14 (allowed to fail, alerts us)}. Locally, `scripts/test.sh` runs the same tests
    in Docker (no Python install needed on the PC).
+   - **When CI runs (decided 2026-12-04):** only on pull requests that are **ready for review** (drafts
+     skip it; "Ready for review" starts it), plus on every release tag (the release workflow runs the
+     full checks before publishing) and by hand from the Actions tab. No runs on plain pushes, no nightly.
+   - **Branches:** work happens on short branches off `dev` (`feat/…`, `fix/…`, `ci/…`), merged into `dev`
+     by PR. Betas are tagged on `dev`. A release is a PR `dev` → `main`, then a tag on `main`.
 5. **Spike: subentries.** Prove the card can create a plant subentry through our WS API on HA 2025.8
    (SPEC §14 Q2), including for a non-admin user. If it can't, switch to one config entry per plant
    **before** Phase 1.
