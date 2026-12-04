@@ -28,6 +28,7 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
+from .compat import async_get_device_by_identifier
 from .const import (
     AGGREGATIONS,
     CONF_AGGREGATION,
@@ -39,6 +40,7 @@ from .const import (
     CONF_SOURCES,
     DEFAULT_AGGREGATION,
     DEFAULT_POT_SIZE,
+    DOMAIN,
     ORIGIN_AREA,
     ORIGIN_USER,
     POT_SIZES,
@@ -363,3 +365,23 @@ def move_soil_sensors(
                 if device is not None and device.area_id == old_area_id:
                     dev_reg.async_update_device(device.id, area_id=new_area_id)
                     moved_devices.add(device.id)
+
+
+@callback
+def async_apply_area_move(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    plant_id: str,
+    sources: dict[str, list[dict[str, str]]],
+    *,
+    old_area_id: str | None,
+    new_area_id: str,
+) -> None:
+    """Move the plant's device, and its soil sensors (in the pot), to its new room."""
+    if not old_area_id or old_area_id == new_area_id:
+        return
+    dev_reg = dr.async_get(hass)
+    device = async_get_device_by_identifier(dev_reg, (DOMAIN, plant_id), entry.entry_id)
+    if device is not None:
+        dev_reg.async_update_device(device.id, area_id=new_area_id)
+    move_soil_sensors(hass, sources, old_area_id=old_area_id, new_area_id=new_area_id)

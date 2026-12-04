@@ -331,6 +331,18 @@ class TaskManager:
             unsub()
         self._unsubs.clear()
 
+    async def async_forget_plant(self, plant_id: str) -> None:
+        """Remove the task of a plant that is being deleted."""
+        task = self.store.task(plant_id)
+        if self.backend is None or not task or task.get("entity_id") != self.backend.entity_id:
+            return
+        self._closing.add(task["id"])
+        try:
+            await self.backend.async_close(task["id"], complete=False)
+        finally:
+            self._closing.discard(task["id"])
+            self.store.set_task(plant_id, None)
+
     async def async_reconcile(self) -> None:
         """One task for every due plant, none for the others."""
         for runtime in list(self.runtimes.values()):

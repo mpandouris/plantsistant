@@ -77,3 +77,4 @@ CONF_ON_CLEAR: Final = "on_clear"
 ON_CLEAR_COMPLETE: Final = "complete"
 ON_CLEAR_REMOVE: Final = "remove"
 DEFAULT_TAGS: Final = "plants"
+DATA_TASKS: Final = "tasks"  # hass.data[DOMAIN][DATA_TASKS] -> TaskManager (when running)
