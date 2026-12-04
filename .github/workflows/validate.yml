@@ -23,13 +23,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  hacs:
+  marketplace:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
+      # hacs/action validates the repo layout and hacs.json, which the HA Marketplace reads
       - uses: hacs/action@main
         with:
           category: integration
-          # Phase 4 (Marketplace/HACS default listing) removes these ignores:
+          # Phase 4 (HA Marketplace listing) removes these ignores:
           # brand images, and repository topics (set on GitHub under About).
           ignore: brands topics

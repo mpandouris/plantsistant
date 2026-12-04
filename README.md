@@ -7,24 +7,27 @@ Plant care for Home Assistant. Link any sensors, start from presets, and get wat
 - What it will do: [SPEC.md](SPEC.md)
 - How it gets built: [PLAN.md](PLAN.md)
 
-## Trying a beta (HACS)
+## Trying a beta (HA Marketplace)
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/mpandouris/plantsistant`, type **Integration**.
-2. Open Plantsistant in HACS → ⋮ → **Redownload** → turn on **Show beta versions** → pick the newest beta.
-3. Restart Home Assistant, then **Settings → Devices & services → Add integration → Plantsistant**.
-4. On the Plantsistant entry, use **+ Add plant**.
+1. **Marketplace → Add from a GitHub link** → `https://github.com/mpandouris/plantsistant`, type **Integration**.
+2. On the Plantsistant page: ⋮ → **Include pre-releases**, then **Install**.
+3. Restart Home Assistant (a full restart), then **Settings → Devices & services → Add integration → Plantsistant**.
+4. On the Plantsistant entry, use **Add plant**.
 
-New betas then show up under **Settings → Updates**.
+New betas then show up at the top of **Settings** (⋮ → **Refresh information** on the Marketplace page checks right away). ⋮ → **Install another version** rolls back.
+
+Home Assistant before 2026.11 has no Marketplace; there the same steps go through HACS (custom repository, beta versions shown).
 
 ## Development
 
-Work on a branch off `dev` and open a pull request into `dev`. CI (tests on HA 2025.8 and current HA, hassfest, HACS checks) runs when the PR is **ready for review**. Drafts are skipped. Releases go `dev` → `main` by PR.
+Work on a branch off `dev` and open a pull request into `dev`. CI (tests on HA 2025.8 and current HA, hassfest, the Marketplace repo check) runs when the PR is **ready for review**. Drafts are skipped. Releases go `dev` → `main` by PR.
 
 Tests run in Docker, the same way CI does (no local Python needed):
 
 ```bash
-scripts/test.sh          # current stable HA: ruff, mypy, pytest
-scripts/test.sh min      # minimum supported HA (2025.8)
+make test        # current stable HA: ruff, mypy, pytest
+make test-min    # minimum supported HA (2025.8)
+make             # all targets
 ```
 
 Release: push a tag. `v0.1.0-beta.1` → pre-release, `v0.1.0` → release. The workflow stamps the version into `manifest.json` and attaches `plantsistant.zip`.
