@@ -56,19 +56,19 @@ def sensors(hass: HomeAssistant) -> SensorFactory:
 async def test_options_flow(hass: HomeAssistant) -> None:
     """The hub's settings page stores the list and how tasks are filed."""
     hub = await _hub(hass)
-    hass.states.async_set("person.marinos", "home")
-    hass.states.async_set("person.lauren", "home")
+    hass.states.async_set("person.alex", "home")
+    hass.states.async_set("person.sam", "home")
     result = await hass.config_entries.options.async_init(hub.entry_id)
     assert result["type"] is FlowResultType.FORM
-    # everyone is suggested as assignee
+    # nobody is pre-selected: who gets the tasks is the household's choice
     [assignees] = [k for k in result["data_schema"].schema if str(k) == "assignees"]
-    assert assignees.description["suggested_value"] == ["person.lauren", "person.marinos"]
+    assert (assignees.description or {}).get("suggested_value") is None
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
             "todo_entity": "todo.chores",
-            "assignees": ["person.marinos"],
+            "assignees": ["person.alex"],
             "tags": "plants, house",
             "on_clear": "remove",
         },
@@ -76,7 +76,7 @@ async def test_options_flow(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert hub.options == {
         "todo_entity": "todo.chores",
-        "assignees": ["person.marinos"],
+        "assignees": ["person.alex"],
         "tags": "plants, house",
         "on_clear": "remove",
     }
@@ -218,7 +218,7 @@ async def test_better_todo_assigns_and_tags(
     hub = await _hub(
         hass,
         todo_entity=better.entity_id,
-        assignees=["person.marinos", "person.lauren"],
+        assignees=["person.alex", "person.sam"],
         tags="plants",
     )
     moisture = sensors.sensor("probe", "moisture", "%", 12)
@@ -230,15 +230,15 @@ async def test_better_todo_assigns_and_tags(
     [added] = better.called("add_task")
     assert added["list"] == "Shared Chores"  # by name, as Better ToDo expects
     assert added["title"] == "Water Spiky (Office), about 300 ml"
-    assert added["assigned_to"] == ["person.marinos", "person.lauren"]
+    assert added["assigned_to"] == ["person.alex", "person.sam"]
     assert added["tags"] == "plants"
     assert added["due_date"] == dt_util.now().date().isoformat()
 
     watered = async_capture_events(hass, EVENT_WATERED)
-    better.complete("bt1", by="Lauren")
+    better.complete("bt1", by="Sam")
     await hass.async_block_till_done()
-    assert [(e.data["source"], e.data["by"]) for e in watered] == [("todo", "Lauren")]
-    assert entity_state(hass, plant, "last_watered").attributes["by"] == "Lauren"
+    assert [(e.data["source"], e.data["by"]) for e in watered] == [("todo", "Sam")]
+    assert entity_state(hass, plant, "last_watered").attributes["by"] == "Sam"
     assert better.called("complete_task") == []  # already done in the list
 
 
@@ -276,3 +276,16 @@ async def test_better_todo_update_instead_of_duplicate(
     await hass.async_block_till_done()
     assert len(better.called("add_task")) == 1
     assert [d["task_id"] for d in better.called("update_task")] == ["bt1"]
+
+
+async def test_better_todo_unassigned_by_default(
+    hass: HomeAssistant, office: ar.AreaEntry, sensors: SensorFactory
+) -> None:
+    """With nobody chosen, Better ToDo tasks are created unassigned."""
+    better = FakeBetterTodo(hass)
+    hub = await _hub(hass, todo_entity=better.entity_id)
+    moisture = sensors.sensor("probe", "moisture", "%", 12)
+    await create_plant(hass, hub, office.id, {"soil_moisture": [moisture]}, LIMITS)
+    await hass.async_block_till_done()
+    [added] = better.called("add_task")
+    assert "assigned_to" not in added

@@ -71,7 +71,7 @@ data = {
                 },
                 "data_description": {
                     "todo_entity": "Leave empty to turn tasks off. Plantsistant still fires its events (plantsistant_care_due and others) for your own automations.",
-                    "assignees": "Better ToDo lists only: who the task is assigned to.",
+                    "assignees": "Better ToDo lists only: who the task is assigned to. Leave empty to leave tasks unassigned.",
                     "tags": "Better ToDo lists only: comma-separated tags for the task.",
                     "on_clear": "What happens to the task when the plant gets water some other way (the button, or the sensor noticing).",
                 },
