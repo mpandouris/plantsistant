@@ -1,25 +1,30 @@
 name: Validate
 
+# Same triggers as tests.yml: ready-for-review pull requests, the release workflow,
+# and manual runs from the Actions tab.
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-  schedule:
-    - cron: "23 3 * * *"
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   hassfest:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main

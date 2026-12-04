@@ -56,23 +56,43 @@ Third Reality sensors, the manual checklist done, and a tagged release.
 4. CI (GitHub Actions): `hassfest`, `hacs/action`, lint, and tests on {HA 2025.8 + py3.13, HA stable +
    py3.14, HA dev + py3.14 (allowed to fail, alerts us)}. Locally, `scripts/test.sh` runs the same tests
    in Docker (no Python install needed on the PC).
+   - **When CI runs (decided 2026-12-04):** only on pull requests that are **ready for review** (drafts
+     skip it; "Ready for review" starts it), plus on every release tag (the release workflow runs the
+     full checks before publishing) and by hand from the Actions tab. No runs on plain pushes, no nightly.
+   - **Branches:** work happens on short branches off `dev` (`feat/…`, `fix/…`, `ci/…`), merged into `dev`
+     by PR. Betas are tagged on `dev`. A release is a PR `dev` → `main`, then a tag on `main`.
+   - **Until the first stable release (v0.1.0), `main` is kept level with `dev`** (fast-forward after
+     each beta). Reason: with no stable release, the Marketplace's "Add from a GitHub link" (and HACS)
+     installs from the default branch (`main`) and only offers pre-releases once "beta versions" is
+     turned on for the repo, which is only possible after adding it. Verified in HA 2026.11.3
+     `components/marketplace/repositories/base.py`. After v0.1.0 the Marketplace uses the latest
+     release, and `main` only moves on releases.
+   - **Branches can be added but not installed.** Because `hacs.json` has `zip_release: true`, installing
+     a branch makes the Marketplace fetch `releases/download/<branch>/plantsistant.zip`, which is a 404
+     (seen on your HA, 2026-12-04). That's fine: only release builds carry the stamped version anyway. So
+     the install steps are: add from link → ⋮ **Include pre-releases** → Install.
 5. **Spike: subentries.** Prove the card can create a plant subentry through our WS API on HA 2025.8
    (SPEC §14 Q2), including for a non-admin user. If it can't, switch to one config entry per plant
    **before** Phase 1.
    ✅ **Answered 2026-12-04: it works** on HA 2025.8 and 2026.10. `plantsistant/plant/create` called by a
    non-admin user adds the subentry, the hub reloads, and the plant device lands in its area with its
    status sensor (`tests/test_websocket.py`). We keep **hub + plant subentries**.
-6. **Release pipeline and getting it onto your HA (decided 2026-12-04: HACS betas).**
+6. **Release pipeline and getting it onto your HA (decided 2026-12-04: betas through the Marketplace).**
    - Pushing a tag `vX.Y.Z-beta.N` makes GitHub Actions stamp the version into `manifest.json`, zip the
      integration (`plantsistant.zip`) and publish a GitHub **pre-release**. `vX.Y.Z` (no suffix) → a normal release.
-   - Your HA: HACS → Custom repositories → `mpandouris/plantsistant` (Integration), with **beta versions
-     shown**. New betas appear under Settings → Updates. HACS "Redownload" rolls back to any version, or
-     installs the `dev` branch directly.
+   - Your HA (2026.11+): **Marketplace → Add from a GitHub link** → `mpandouris/plantsistant` (Integration)
+     → ⋮ **Include pre-releases** → Install. New betas appear under Settings → Updates. ⋮ **Install another
+     version** rolls back. HA before 2026.11: the same through a HACS custom repository with betas shown.
    - Samba/SSH are not needed for deploying. Optional later: Samba to read `home-assistant.log` when
      debugging.
 
 **Done when:** `v0.0.1-beta.1` installs on your HA through HACS, the config flow creates the hub,
 a plant can be added, CI is green on the whole matrix, and the subentry spike has an answer.
+
+✅ **Phase 0 done 2026-12-04.** `v0.0.1-beta.1` installed on your HA (2026.11.3) through the Marketplace.
+The hub was created, and "Spiky - Snake Plant" was added in the Living Room (a device with its status
+sensor). The release run passed every check (HA 2025.8 / stable / dev, hassfest, HACS). Open from this phase:
+brand icon (shows "icon not available"), and README install steps for the Marketplace (Phase 4 docs).
 
 ### Phase 1: v0.1 plants, sources, presets, watering
 | # | Work | Compatibility notes |
