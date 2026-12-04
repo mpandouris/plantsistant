@@ -141,10 +141,8 @@ class PlantsistantOptionsFlow(OptionsFlow):
         )
         suggested = {
             CONF_TODO_ENTITY: options.get(CONF_TODO_ENTITY),
-            # default: everyone in the household
-            CONF_ASSIGNEES: options.get(
-                CONF_ASSIGNEES, sorted(self.hass.states.async_entity_ids("person"))
-            ),
+            # no default: who gets the tasks is the household's choice (empty = unassigned)
+            CONF_ASSIGNEES: options.get(CONF_ASSIGNEES),
             CONF_TAGS: options.get(CONF_TAGS, DEFAULT_TAGS),
             CONF_ON_CLEAR: options.get(CONF_ON_CLEAR, ON_CLEAR_COMPLETE),
         }
