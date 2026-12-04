@@ -16,6 +16,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
+from .card import async_register_card
 from .care import CareStore
 from .compat import async_get_device_by_identifier
 from .const import (
@@ -52,6 +53,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data.setdefault(DOMAIN, {}).update({DATA_PRESETS: library, DATA_CARE_STORE: care_store})
     async_register_websocket_commands(hass)
     async_register_services(hass)
+    await async_register_card(hass)
     return True
 
 

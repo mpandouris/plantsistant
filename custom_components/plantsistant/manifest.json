@@ -1,6 +1,7 @@
 {
   "domain": "plantsistant",
   "name": "Plantsistant",
+  "after_dependencies": ["frontend", "http", "todo"],
   "codeowners": ["@mpandouris"],
   "config_flow": true,
   "dependencies": [],

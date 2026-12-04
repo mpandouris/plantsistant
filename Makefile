@@ -8,10 +8,10 @@ endif
 .SHELLFLAGS := -eu -o pipefail -c
 
 TEST := scripts/test.sh
-VOLUMES := plantsistant-venv-min plantsistant-venv-stable plantsistant-pip-cache
+VOLUMES := plantsistant-venv-min plantsistant-venv-stable plantsistant-pip-cache plantsistant-node-modules
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-min test-all lint format shell release-beta release clean
+.PHONY: help test test-min test-all lint format shell card card-check release-beta release clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -32,6 +32,12 @@ format: ## Auto-format and auto-fix lint issues
 
 shell: ## Open a shell in the stable test environment
 	@CMD="bash" $(TEST) stable
+
+card: ## Build the dashboard card (www/plantsistant-card.js)
+	@scripts/card.sh build
+
+card-check: ## Type-check the dashboard card
+	@scripts/card.sh typecheck
 
 # make release-beta V=0.0.1-beta.1   /   make release V=0.1.0
 release-beta: ## Tag and push a beta (V=0.0.1-beta.1). CI publishes the pre-release

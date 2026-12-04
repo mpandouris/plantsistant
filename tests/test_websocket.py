@@ -36,14 +36,28 @@ async def test_create_plant_as_non_admin(
         "area_id": office.id,
         "preset_ref": None,
         "sources": {},
+        "limits": {},
+        "watering": {"trigger": "sensor_or_interval", "every_days": 7},
+        "pot": {"size": "medium"},
     }
-    assert msg["result"] == expected
+    assert {k: v for k, v in msg["result"].items() if k != "entities"} == expected
     assert_plant(hass, plant, "Basil", office.id)
 
     await client.send_json_auto_id({"type": "plantsistant/plants/list"})
     msg = await client.receive_json()
     assert msg["success"]
-    assert msg["result"] == [expected]
+    [listed] = msg["result"]
+    assert {k: v for k, v in listed.items() if k != "entities"} == expected
+    # the card reads live values from these entities
+    assert set(listed["entities"]) == {
+        "status",
+        "mark_watered",
+        "last_watered",
+        "next_watering",
+        "water_amount",
+    }
+    assert listed["entities"]["status"].startswith("sensor.")
+    assert listed["entities"]["mark_watered"].startswith("button.")
 
 
 async def test_create_plant_with_preset_and_area_sensors(
@@ -139,3 +153,72 @@ async def test_create_plant_refuses_used_soil_sensor(
     assert not msg["success"]
     assert msg["error"]["code"] == "sensor_in_use"
     assert [p.title for p in plants(hass, hub.entry_id)] == ["First"]
+
+
+async def test_plant_form_for_the_wizard(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """The wizard gets room suggestions and what not to offer, as a non-admin."""
+    sensors = SensorFactory(hass)
+    used = sensors.sensor("probe_used", "moisture", "%", 40)
+    soil = sensors.device("Soil sensor", area_id=office.id)
+    free = sensors.sensor("probe_free", "moisture", "%", 50, device=soil)
+    room = sensors.sensor("office_temp", "temperature", "°C", 21, area_id=office.id)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id(
+        {
+            "type": "plantsistant/plant/create",
+            "name": "First",
+            "area_id": office.id,
+            "sources": {"soil_moisture": [used]},
+        }
+    )
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+
+    await client.send_json_auto_id({"type": "plantsistant/plant/form", "area_id": office.id})
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    form = msg["result"]
+    assert form["suggested"]["soil_moisture"] == [free]
+    assert form["suggested"]["air_temperature"] == [room]
+    metrics = {m["key"]: m for m in form["metrics"]}
+    assert used in metrics["soil_moisture"]["exclude"]  # soil sensors are exclusive
+    assert used not in metrics["air_temperature"]["exclude"]
+    assert any(
+        e.startswith("sensor.") and "first" in e for e in metrics["air_temperature"]["exclude"]
+    )
+    assert metrics["soil_moisture"]["device_class"] == "moisture"
+    assert form["pot_sizes"]["medium"] == 1500
+    assert "sensor_or_interval" in form["triggers"]
+
+
+async def test_create_plant_with_watering_settings(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The wizard's last step: pot size and watering override the preset's."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "plantsistant/plant/create",
+            "name": "Spiky",
+            "area_id": office.id,
+            "preset": "builtin:snake_plant",
+            "pot_size": "large",
+            "every_days": 10,
+            "trigger": "interval",
+        }
+    )
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    result = msg["result"]
+    assert result["pot"] == {"size": "large"}
+    assert result["watering"] == {"trigger": "interval", "every_days": 10}
+    assert result["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # from the preset

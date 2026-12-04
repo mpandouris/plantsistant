@@ -6,25 +6,40 @@ member can add and look after plants (SPEC §10.4). Hub settings will require ad
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 
 from .compat import vol
-from .const import CONF_AREA_ID, CONF_SOURCES, DATA_PRESETS, DOMAIN
+from .const import (
+    CONF_AREA_ID,
+    CONF_LIMITS,
+    CONF_POT,
+    CONF_PRESET_REF,
+    CONF_ROUTINES,
+    CONF_SOURCES,
+    DATA_PRESETS,
+    DOMAIN,
+    POT_SIZES,
+)
+from .metrics import METRICS
 from .plant import (
     PlantValidationError,
     async_create_plant,
     build_plant_data,
+    exclusive_sources_in_use,
     normalize_sources,
+    own_entity_ids,
     plant_subentries,
     suggest_area_sources,
     validate_basics,
 )
-from .presets import PresetLibrary
+from .presets import DEFAULT_WATER_ROUTINE, TRIGGERS, PresetLibrary
 
 
 @callback
@@ -33,6 +48,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list_plants)
     websocket_api.async_register_command(hass, ws_create_plant)
     websocket_api.async_register_command(hass, ws_list_presets)
+    websocket_api.async_register_command(hass, ws_plant_form)
 
 
 @callback
@@ -50,16 +66,38 @@ def _library(hass: HomeAssistant) -> PresetLibrary:
 
 
 @callback
-def _plant_dict(subentry_id: str, title: str, data: Any) -> dict[str, Any]:
+def _plant_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, dict[str, str]]:
+    """plant_id -> {key: entity_id}, keys like status, mark_watered, soil_moisture."""
+    result: dict[str, dict[str, str]] = {}
+    plant_ids = {p.subentry_id for p in plant_subentries(entry)}
+    for reg in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id):
+        plant_id, _, key = (reg.unique_id or "").partition("_")
+        if plant_id in plant_ids and key:
+            result.setdefault(plant_id, {})[key] = reg.entity_id
+    return result
+
+
+@callback
+def _plant_dict(
+    subentry_id: str, title: str, data: Any, entities: dict[str, str] | None = None
+) -> dict[str, Any]:
+    routines = data.get(CONF_ROUTINES) or [DEFAULT_WATER_ROUTINE]
     return {
         "plant_id": subentry_id,
         "name": title,
         "area_id": data.get(CONF_AREA_ID),
-        "preset_ref": data.get("preset_ref"),
+        "preset_ref": data.get(CONF_PRESET_REF),
         "sources": {
             metric: [s["entity_id"] for s in items]
             for metric, items in data.get(CONF_SOURCES, {}).items()
         },
+        "limits": copy.deepcopy(dict(data.get(CONF_LIMITS) or {})),
+        "watering": {
+            "trigger": routines[0].get("trigger"),
+            "every_days": routines[0].get("every_days"),
+        },
+        "pot": dict(data.get(CONF_POT) or {}),
+        "entities": entities or {},
     }
 
 
@@ -68,12 +106,17 @@ def _plant_dict(subentry_id: str, title: str, data: Any) -> dict[str, Any]:
 def ws_list_plants(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """List all plants."""
+    """List all plants, with their entity ids (for the card)."""
     if (entry := _get_hub(hass)) is None:
         connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
         return
+    entities = _plant_entities(hass, entry)
     connection.send_result(
-        msg["id"], [_plant_dict(p.subentry_id, p.title, p.data) for p in plant_subentries(entry)]
+        msg["id"],
+        [
+            _plant_dict(p.subentry_id, p.title, p.data, entities.get(p.subentry_id))
+            for p in plant_subentries(entry)
+        ],
     )
 
 
@@ -91,12 +134,58 @@ def ws_list_presets(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "plantsistant/plant/form",
+        vol.Required("area_id"): str,
+        vol.Optional("plant_id"): str,
+    }
+)
+@callback
+def ws_plant_form(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Everything the card's add-plant wizard needs for the sensor step.
+
+    Suggested sources for the area, and per metric the entities not to offer
+    (Plantsistant's own, and soil sensors already used by another plant).
+    """
+    if (entry := _get_hub(hass)) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    plant_id = msg.get("plant_id")
+    own = own_entity_ids(hass, entry)
+    in_use = list(exclusive_sources_in_use(entry, exclude_plant_id=plant_id))
+    connection.send_result(
+        msg["id"],
+        {
+            "suggested": suggest_area_sources(hass, entry, msg["area_id"], plant_id=plant_id),
+            "metrics": [
+                {
+                    "key": key,
+                    "group": metric.group,
+                    "device_class": metric.device_class.value,
+                    "exclusive": metric.exclusive,
+                    "unit": metric.unit,
+                    "exclude": own + (in_use if metric.exclusive else []),
+                }
+                for key, metric in METRICS.items()
+            ],
+            "pot_sizes": dict(POT_SIZES),
+            "triggers": list(TRIGGERS),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "plantsistant/plant/create",
         vol.Required("name"): str,
         vol.Required("area_id"): str,
         vol.Optional("preset"): vol.Any(str, None),
         vol.Optional("sources"): dict,
         vol.Optional("use_area_suggestions", default=False): bool,
+        vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
+        vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
+        vol.Optional("trigger"): vol.In(list(TRIGGERS)),
     }
 )
 @callback
@@ -120,7 +209,21 @@ def ws_create_plant(
         if raw_sources is None and msg["use_area_suggestions"]:
             raw_sources = suggested
         sources = normalize_sources(hass, entry, raw_sources or {}, suggested=suggested)
-        data = build_plant_data(name=name, area_id=area_id, sources=sources, preset=preset)
+        routine = copy.deepcopy(
+            preset.routines[0] if preset and preset.routines else DEFAULT_WATER_ROUTINE
+        )
+        if "every_days" in msg:
+            routine["every_days"] = msg["every_days"]
+        if "trigger" in msg:
+            routine["trigger"] = msg["trigger"]
+        data = build_plant_data(
+            name=name,
+            area_id=area_id,
+            sources=sources,
+            preset=preset,
+            routines=[routine],
+            pot={"size": msg["pot_size"]} if "pot_size" in msg else None,
+        )
     except PlantValidationError as err:
         connection.send_error(msg["id"], err.key, f"Invalid {err.field} {err.placeholders}")
         return
