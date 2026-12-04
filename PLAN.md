@@ -109,6 +109,8 @@ to-do list (→ counted as watered).
   so check the docs at the time, don't go by memory). Turn them into a checklist here, and close every
   item (metadata, brand icon/logo, docs, screenshots, quality checks, review notes).
 - English docs with screenshots, brand icon, CHANGELOG, example preset pack.
+- GitHub repo topics (`home-assistant`, `hacs`, `hacs-integration`, `plants`…), then remove the
+  `brands topics` ignores from `.github/workflows/validate.yml`.
 - Find out whether the Marketplace has a beta channel. If it does, mirror the HACS pre-releases there.
 - Install through Marketplace "Add from link" on your HA as the final check.
 - **Submit to the HA Marketplace** (you send it, since it goes out under your account). Send the

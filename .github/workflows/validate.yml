@@ -25,5 +25,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Brand images: decided in Phase 4 together with the Marketplace requirements.
-          ignore: brands
+          # Phase 4 (Marketplace/HACS default listing) removes these ignores:
+          # brand images, and repository topics (set on GitHub under About).
+          ignore: brands topics
