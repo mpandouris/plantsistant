@@ -15,7 +15,7 @@ These are promises. CI enforces them, and a release that breaks one is a bug.
 |---|---|---|
 | **Home Assistant** | **2025.8.0** → current stable → dev | `hacs.json` `"homeassistant": "2025.8.0"`. CI runs tests on the minimum, stable and dev. Only public HA APIs available in 2025.8 (this includes config subentries, which arrived earlier). Anything newer goes behind a version check with a fallback. Example: area temperature/humidity sensors (SPEC §5.4) fall back to matching entities in the area. |
 | **Python** | 3.13 (HA 2025.8–2025.12) and 3.14 (HA 2026.x) | CI on both. No 3.14-only syntax. `from __future__ import annotations` everywhere. |
-| **Install method** | **HA Marketplace (primary release target**, HA 2026.11+). Classic **HACS** as the fallback for HA 2025.8–2026.10 | One repo layout that both accept. `hacs.json` + GitHub release zip. Validated by `hacs/action` and `hassfest`. Marketplace listing requirements are checked at the start of Phase 4 (see there), and anything they need is added to CI as soon as it is known. |
+| **Install method** | **HA Marketplace (primary release target**, HA 2026.11+). For HA 2025.8–2026.10 (no Marketplace yet) the same repo installs through HACS, the community store the Marketplace grew out of | One repo layout that both accept. `hacs.json` + GitHub release zip. Validated by `hacs/action` and `hassfest`. Marketplace listing requirements are checked at the start of Phase 4 (see there), and anything they need is added to CI as soon as it is known. |
 | **Sensors** | **Any** HA entity from any integration (ZHA, Zigbee2MQTT, BLE, ESPHome, Ecowitt, FYTA, template…) | Nothing is tied to a particular integration or device. Sources are matched only by `device_class`, unit and state, with "show all entities" as an escape hatch. Units are converted on input. Fixture tests cover odd units (mS/cm, °F, klx), string states, `unknown`/`unavailable`, and sensors that report every few seconds or once every few hours. |
 | **To-do / notifications** | No dependency. Any `todo.*` entity. Better ToDo 1.2+ and the HA Companion app are **optional** | `manifest.json` has no `dependencies` on them (only `after_dependencies`). Each backend is an adapter that checks what it needs at setup. If something is missing, that backend is turned off with a Repair issue. Never crash. For a generic `todo` entity, check which features it supports (`TodoListEntityFeature`) before using due dates or descriptions. |
 | **HA install types** | OS, Supervised, Container, Core | No add-on/Supervisor APIs. No extra system packages. No Python requirements. |
@@ -53,7 +53,7 @@ Third Reality sensors, the manual checklist done, and a tagged release.
      the schema library (HA 2026.x replaced voluptuous with **probatio**, same API), and device lookup
      by identifier (`async_get_device(identifiers=…)` deprecated, removed in 2027.8).
    - HA 2025.8 test env pins `pycares<5`, because its aiodns breaks with pycares 5.
-4. CI (GitHub Actions): `hassfest`, `hacs/action`, lint, and tests on {HA 2025.8 + py3.13, HA stable +
+4. CI (GitHub Actions): `hassfest`, the Marketplace repo check (`hacs/action`), lint, and tests on {HA 2025.8 + py3.13, HA stable +
    py3.14, HA dev + py3.14 (allowed to fail, alerts us)}. Locally, `scripts/test.sh` runs the same tests
    in Docker (no Python install needed on the PC).
    - **When CI runs (decided 2026-12-04):** only on pull requests that are **ready for review** (drafts
@@ -62,7 +62,7 @@ Third Reality sensors, the manual checklist done, and a tagged release.
    - **Branches:** work happens on short branches off `dev` (`feat/…`, `fix/…`, `ci/…`), merged into `dev`
      by PR. Betas are tagged on `dev`. A release is a PR `dev` → `main`, then a tag on `main`.
    - **Until the first stable release (v0.1.0), `main` is kept level with `dev`** (fast-forward after
-     each beta). Reason: with no stable release, the Marketplace's "Add from a GitHub link" (and HACS)
+     each beta). Reason: with no stable release, the Marketplace's "Add from a GitHub link"
      installs from the default branch (`main`) and only offers pre-releases once "beta versions" is
      turned on for the repo, which is only possible after adding it. Verified in HA 2026.11.3
      `components/marketplace/repositories/base.py`. After v0.1.0 the Marketplace uses the latest
@@ -82,16 +82,16 @@ Third Reality sensors, the manual checklist done, and a tagged release.
      integration (`plantsistant.zip`) and publish a GitHub **pre-release**. `vX.Y.Z` (no suffix) → a normal release.
    - Your HA (2026.11+): **Marketplace → Add from a GitHub link** → `mpandouris/plantsistant` (Integration)
      → ⋮ **Include pre-releases** → Install. New betas appear under Settings → Updates. ⋮ **Install another
-     version** rolls back. HA before 2026.11: the same through a HACS custom repository with betas shown.
+     version** rolls back. (HA before 2026.11 has no Marketplace: there the same steps go through HACS.)
    - Samba/SSH are not needed for deploying. Optional later: Samba to read `home-assistant.log` when
      debugging.
 
-**Done when:** `v0.0.1-beta.1` installs on your HA through HACS, the config flow creates the hub,
+**Done when:** `v0.0.1-beta.1` installs on your HA through the Marketplace, the config flow creates the hub,
 a plant can be added, CI is green on the whole matrix, and the subentry spike has an answer.
 
 ✅ **Phase 0 done 2026-12-04.** `v0.0.1-beta.1` installed on your HA (2026.11.3) through the Marketplace.
 The hub was created, and "Spiky - Snake Plant" was added in the Living Room (a device with its status
-sensor). The release run passed every check (HA 2025.8 / stable / dev, hassfest, HACS). Open from this phase:
+sensor). The release run passed every check (HA 2025.8 / stable / dev, hassfest, Marketplace repo check). Open from this phase:
 brand icon (shows "icon not available"), and README install steps for the Marketplace (Phase 4 docs).
 
 ### Phase 1: v0.1 plants, sources, presets, watering
@@ -131,7 +131,7 @@ to-do list (→ counted as watered).
 - English docs with screenshots, brand icon, CHANGELOG, example preset pack.
 - GitHub repo topics (`home-assistant`, `hacs`, `hacs-integration`, `plants`…), then remove the
   `brands topics` ignores from `.github/workflows/validate.yml`.
-- Find out whether the Marketplace has a beta channel. If it does, mirror the HACS pre-releases there.
+- Find out whether the Marketplace has a beta channel. If it does, use it for the pre-releases.
 - Install through Marketplace "Add from link" on your HA as the final check.
 - **Submit to the HA Marketplace** (you send it, since it goes out under your account). Send the
   `hacs/default` PR at the same time, so users on HA before 2026.11 can install it too.
@@ -144,7 +144,7 @@ to-do list (→ counted as watered).
 |---|---|---|---|
 | Unit (metrics, units, status, hysteresis, amounts, DLI/DST) | ✅ required | ✅ required | ⚠️ alert |
 | Integration (flows, sources, backends with fake todo / Better ToDo) | ✅ required | ✅ required | ⚠️ alert |
-| hassfest + HACS validation | ✅ required | ✅ required | — |
+| hassfest + Marketplace repo check | ✅ required | ✅ required | — |
 | Storage migration fixtures | ✅ required | ✅ required | — |
 | Manual on your HA (Third Reality ×10, Android ×2) | per phase | | |
 
@@ -156,5 +156,5 @@ to-do list (→ counted as watered).
 5. Tag and publish the release (zip asset).
 
 ## 5. Decisions
-- ✅ 2026-12-04: repo public from day one; development builds reach your HA as HACS betas (§2 Phase 0.6).
+- ✅ 2026-12-04: repo public from day one; development builds reach your HA as Marketplace pre-releases (§2 Phase 0.6).
 - Open: which plants go in the built-in preset set (SPEC §14 Q4). This can wait until Phase 1.4.

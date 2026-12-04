@@ -8,7 +8,7 @@ connect.
 
 - Domain: `plantsistant` (Home Assistant → Plant Assistant)
 - Distribution: **goal is a release on the Home Assistant Marketplace**, plus HACS for HA versions
-  before the Marketplace. Public GitHub repo; development builds ship as GitHub pre-releases (HACS betas).
+  before the Marketplace (2026.11). Public GitHub repo; development builds ship as GitHub pre-releases (Marketplace "Include pre-releases").
 - Minimum HA: decided in PLAN.md (target: the same compatibility matrix as HomeQuest)
 
 ---
@@ -28,7 +28,7 @@ connect.
    Office, about 300 ml"). It is sent to the to-do list, phones or events the user picks, and
    cleared automatically once the plant has been watered.
 5. **Useful without sensors.** A plant with no sensors still gets interval-based care reminders.
-6. Publishable quality: config flow, translations, tests, hassfest and HACS validation passing.
+6. Publishable quality: config flow, translations, tests, hassfest and the Marketplace repo check passing.
 
 ## 2. Non-goals
 
@@ -325,19 +325,19 @@ non-admin household member can use the card. Hub settings (backends, templates) 
 | **0.1** | Hub + plant subentries, metric registry, sources (multi-source, exclusive/shared), built-in + Household presets with copy semantics, status entities, watering by sensor/interval, events + generic to-do backend. Plants can be added through the HA-native flow. |
 | **0.2** | `plantsistant-card` with the add-plant wizard and plant cards, websocket API, area-suggested sensors, Better ToDo adapter (assignees). |
 | **0.3** | DLI, notify backend with actionable buttons, preset import/export, OpenPlantbook provider, re-apply/compare preset. |
-| **0.4** | Further care routines (fertilise with seasons, mist, repot), learned watering amounts, translations beyond English, Marketplace release (HACS alongside). |
+| **0.4** | Further care routines (fertilise with seasons, mist, repot), learned watering amounts, translations beyond English, HA Marketplace release. |
 | Later | Irrigation adapter (turn a valve/pump on for a given volume), VPD, a dashboard strategy that builds a plants view automatically. |
 
 ---
 
 ## 14. Open questions
 
-1. **Name check.** Chosen name: Plantsistant (`plantsistant`). Confirm nothing on HACS or GitHub uses it before publishing.
+1. **Name check.** Chosen name: Plantsistant (`plantsistant`). Confirm nothing in the HA Marketplace or on GitHub uses it before publishing.
 2. **Subentries vs one entry per plant.** Subentries are cleaner (one hub, shared settings). Verify
    that the minimum HA version supports adding them programmatically (needed by the card wizard). If it
    doesn't, fall back to one config entry per plant plus a hub entry.
 3. **Repo.** Separate repo (`plantsistant`) next to HomeQuest, or one monorepo for both? Separate is
-   simpler for HACS (one integration per repo).
+   simpler for the Marketplace (one integration per repo).
 4. **Built-in preset set.** Which ~20 plants and generic profiles ship in 0.1, and where the values
    come from (licence: OpenPlantbook data can't simply be bundled; write our own values).
 5. **Migrating from Olen's Plant Monitor.** An importer would help adoption. Is it worth it in 0.3?
