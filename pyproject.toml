@@ -22,6 +22,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D103", "D401"]
 "scripts/*" = ["D"]
+"assets/*" = ["D", "E501"]
 
 [tool.ruff.lint.isort]
 # Same ordering Home Assistant uses: homeassistant imports in their own block.
