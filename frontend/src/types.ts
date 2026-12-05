@@ -24,6 +24,7 @@ export interface HomeAssistant {
   areas?: Record<string, HassArea>;
   language: string;
   user?: { is_admin: boolean };
+  config?: { unit_system?: { temperature?: string } };
   callWS<T>(msg: Record<string, unknown>): Promise<T>;
   callService(
     domain: string,
@@ -51,7 +52,7 @@ export interface Plant {
   preset_ref: { key: string; version: number } | null;
   sources: Record<string, string[]>;
   limits: Record<string, Limits>;
-  watering: { trigger: string; every_days: number };
+  watering: { trigger: string; every_days: number; amount_ml?: number | null };
   pot: { size?: string; volume_ml?: number };
   entities: Record<string, string>;
 }

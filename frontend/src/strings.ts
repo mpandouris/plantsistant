@@ -54,5 +54,12 @@ export const FIELD_LABELS: Record<string, string> = {
   pot_size: "Pot size",
   trigger: "When to water",
   every_days: "Water every",
+  amount_ml: "Water amount (empty = estimate from the pot)",
+  ...Object.fromEntries(
+    Object.entries(METRIC_LABELS).flatMap(([k, v]) => [
+      [`${k}_min`, `${v}: minimum`],
+      [`${k}_max`, `${v}: maximum`],
+    ]),
+  ),
   ...METRIC_LABELS,
 };

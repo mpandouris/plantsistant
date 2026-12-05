@@ -41,7 +41,7 @@ from .plant import (
     suggest_area_sources,
     validate_basics,
 )
-from .presets import DEFAULT_WATER_ROUTINE, TRIGGERS, PresetLibrary
+from .presets import DEFAULT_WATER_ROUTINE, TRIGGERS, Preset, PresetLibrary
 
 
 @callback
@@ -99,6 +99,10 @@ def _plant_dict(
         "watering": {
             "trigger": routines[0].get("trigger"),
             "every_days": routines[0].get("every_days"),
+            # set when the household chose its own amount (else estimated from the pot)
+            "amount_ml": (routines[0].get("amount") or {}).get("ml")
+            if (routines[0].get("amount") or {}).get("mode") == "fixed"
+            else None,
         },
         "pot": dict(data.get(CONF_POT) or {}),
         "entities": entities or {},
@@ -179,6 +183,26 @@ def ws_plant_form(
     )
 
 
+# Water per watering, in ml: a number overrides the pot-size estimate, None goes back to it.
+AMOUNT_ML = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)))
+
+
+def _apply_watering(
+    routine: dict[str, Any], msg: dict[str, Any], plant_type: Preset | None
+) -> None:
+    """Apply the card's watering fields to `routine` (in place)."""
+    if "every_days" in msg:
+        routine["every_days"] = msg["every_days"]
+    if "trigger" in msg:
+        routine["trigger"] = msg["trigger"]
+    if "amount_ml" in msg:
+        if msg["amount_ml"] is None:  # back to the estimate from the pot size
+            source = plant_type.routines[0] if plant_type and plant_type.routines else None
+            routine["amount"] = copy.deepcopy((source or DEFAULT_WATER_ROUTINE)["amount"])
+        else:
+            routine["amount"] = {"mode": "fixed", "ml": float(msg["amount_ml"])}
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "plantsistant/plant/create",
@@ -190,6 +214,8 @@ def ws_plant_form(
         vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
         vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
         vol.Optional("trigger"): vol.In(list(TRIGGERS)),
+        vol.Optional("amount_ml"): AMOUNT_ML,
+        vol.Optional("limits"): dict,
     }
 )
 @callback
@@ -216,15 +242,13 @@ def ws_create_plant(
         routine = copy.deepcopy(
             preset.routines[0] if preset and preset.routines else DEFAULT_WATER_ROUTINE
         )
-        if "every_days" in msg:
-            routine["every_days"] = msg["every_days"]
-        if "trigger" in msg:
-            routine["trigger"] = msg["trigger"]
+        _apply_watering(routine, msg, preset)
         data = build_plant_data(
             name=name,
             area_id=area_id,
             sources=sources,
             preset=preset,
+            limits=msg.get("limits"),
             routines=[routine],
             pot={"size": msg["pot_size"]} if "pot_size" in msg else None,
         )
@@ -249,6 +273,8 @@ def ws_create_plant(
         vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
         vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
         vol.Optional("trigger"): vol.In(list(TRIGGERS)),
+        vol.Optional("amount_ml"): AMOUNT_ML,
+        vol.Optional("limits"): dict,
     }
 )
 @callback
@@ -303,10 +329,10 @@ def ws_update_plant(
             limits = copy.deepcopy(dict(current.get(CONF_LIMITS) or {}))
             routine = copy.deepcopy((current.get(CONF_ROUTINES) or [DEFAULT_WATER_ROUTINE])[0])
             preset_ref = current.get(CONF_PRESET_REF)
-        if "every_days" in msg:
-            routine["every_days"] = msg["every_days"]
-        if "trigger" in msg:
-            routine["trigger"] = msg["trigger"]
+            preset = _library(hass).get(current_key)
+        if "limits" in msg:
+            limits = msg["limits"]
+        _apply_watering(routine, msg, preset)
         pot = dict(current.get(CONF_POT) or {})
         if "pot_size" in msg:
             pot = {**pot, "size": msg["pot_size"]}

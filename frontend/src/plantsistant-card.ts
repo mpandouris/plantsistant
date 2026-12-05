@@ -359,6 +359,8 @@ export class PlantsistantCard extends LitElement {
           pot_size: plant.pot.size ?? "medium",
           trigger: plant.watering.trigger ?? "sensor_or_interval",
           every_days: plant.watering.every_days ?? 7,
+          amount_ml: plant.watering.amount_ml ?? undefined,
+          limits: structuredClone(plant.limits ?? {}),
         }
       : { name: "", area_id: areaId ?? "", preset: "", show_all: false, sources: {} };
     this._wizard = {
@@ -431,6 +433,8 @@ export class PlantsistantCard extends LitElement {
       data.trigger = routine?.trigger ?? "sensor_or_interval";
       data.every_days = routine?.every_days ?? 7;
     }
+    // a new type brings its own limits (kept for sensors added later)
+    data.limits = structuredClone(preset?.limits ?? {});
     this._patch({ data, typeChosen: true, query: "", error: undefined });
   }
 
@@ -561,14 +565,68 @@ export class PlantsistantCard extends LitElement {
               number: { min: 1, max: 365, step: 1, mode: "box", unit_of_measurement: "days" },
             },
           },
+          {
+            name: "amount_ml",
+            selector: {
+              number: { min: 1, max: 100000, step: 10, mode: "box", unit_of_measurement: "ml" },
+            },
+          },
         ],
       },
+      ...this._limitsSchema(),
     ];
+  }
+
+  /** Folded "Limits": min/max for each measurement this plant has a sensor for. */
+  private _limitsSchema(): any[] {
+    const w = this._wizard!;
+    const linked = (w.form?.metrics ?? []).filter(
+      (m) => (w.data.sources?.[m.key] ?? []).length > 0,
+    );
+    if (!linked.length) return [];
+    const fields = linked.flatMap((m) =>
+      (m.key === "co2" ? ["max"] : ["min", "max"]).map((bound) => ({
+        name: `${m.key}_${bound}`,
+        selector: {
+          number: {
+            mode: "box",
+            step: m.key.includes("temperature") || m.key === "soil_ph" ? 0.5 : 1,
+            unit_of_measurement: displayUnit(m.key, m.unit, this._tempUnit()),
+          },
+        },
+      })),
+    );
+    return [
+      {
+        type: "expandable",
+        name: "limits",
+        title: "Limits (advanced)",
+        expanded: false,
+        flatten: true,
+        schema: fields,
+      },
+    ];
+  }
+
+  private _tempUnit(): string {
+    return this._hass?.config?.unit_system?.temperature ?? "°C";
   }
 
   private _formData(): Record<string, any> {
     const w = this._wizard!;
     if (w.step === 2) return { show_all: w.data.show_all, ...w.data.sources };
+    if (w.step === 3) {
+      // limits shown as flat fields, in the user's units
+      const flat: Record<string, any> = { ...w.data };
+      for (const [key, lim] of Object.entries((w.data.limits ?? {}) as Record<string, Limits>)) {
+        for (const bound of ["min", "max"] as const) {
+          if (lim[bound] !== undefined) {
+            flat[`${key}_${bound}`] = fromCanonical(key, lim[bound]!, this._tempUnit());
+          }
+        }
+      }
+      return flat;
+    }
     return w.data;
   }
 
@@ -582,7 +640,23 @@ export class PlantsistantCard extends LitElement {
       return;
     }
     const nameTouched = w.nameTouched || (w.step === 1 && value.name !== w.data.name);
-    this._patch({ data: { ...w.data, ...value }, nameTouched, error: undefined });
+    const data = { ...w.data };
+    if (w.step === 3) {
+      // limit fields (e.g. soil_moisture_min) go into data.limits, in canonical units
+      const limits: Record<string, Limits> = structuredClone(w.data.limits ?? {});
+      for (const [field, raw] of Object.entries(value)) {
+        const match = /^(.+)_(min|max)$/.exec(field);
+        if (!match || !(match[1] in METRIC_LABELS)) continue;
+        delete value[field];
+        const [, key, bound] = match;
+        const entry: Limits = { ...(limits[key] ?? {}) };
+        if (raw === undefined || raw === null || raw === "") delete entry[bound as "min" | "max"];
+        else entry[bound as "min" | "max"] = toCanonical(key, Number(raw), this._tempUnit());
+        limits[key] = entry;
+      }
+      data.limits = limits;
+    }
+    this._patch({ data: { ...data, ...value }, nameTouched, error: undefined });
   }
 
   // navigation -----------------------------------------------------------------------
@@ -664,6 +738,9 @@ export class PlantsistantCard extends LitElement {
       preset: w.data.preset || null,
       ...this._wateringDefaults(),
       every_days: Number(this._wateringDefaults().every_days),
+      // empty = estimate from the pot size
+      amount_ml: w.data.amount_ml ? Number(w.data.amount_ml) : null,
+      limits: w.data.limits ?? {},
     };
     try {
       if (w.plant) {
@@ -1175,6 +1252,22 @@ function displayLimits(limits: Limits, key: string, unit: string): Limits {
   if (!key.includes("temperature") || unit !== "°F") return limits;
   const f = (c?: number) => (c === undefined ? undefined : (c * 9) / 5 + 32);
   return { min: f(limits.min), max: f(limits.max) };
+}
+
+/** Limits are stored in °C; show and enter temperatures in the user's unit. */
+function fromCanonical(key: string, value: number, tempUnit: string): number {
+  const v = key.includes("temperature") && tempUnit === "°F" ? (value * 9) / 5 + 32 : value;
+  return Math.round(v * 10) / 10;
+}
+
+function toCanonical(key: string, value: number, tempUnit: string): number {
+  const v = key.includes("temperature") && tempUnit === "°F" ? ((value - 32) * 5) / 9 : value;
+  return Math.round(v * 100) / 100;
+}
+
+function displayUnit(key: string, unit: string | null, tempUnit: string): string {
+  if (key.includes("temperature")) return tempUnit;
+  return unit ?? "";
 }
 
 function relative(iso: string, language: string): string {
