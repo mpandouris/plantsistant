@@ -7,9 +7,23 @@
 
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 
-import { MOODS } from "./moods";
+
+import {
+  displayLimits,
+  displayUnit,
+  entitySignature,
+  fmt,
+  fromCanonical,
+  loadPlants,
+  METRIC_ICONS,
+  moodSvg,
+  plantMood,
+  relative,
+  toCanonical,
+  withUnit,
+} from "./shared";
+import "./summary-card";
 
 import {
   ERRORS,
@@ -119,11 +133,7 @@ export class PlantsistantCard extends LitElement {
     this._hass = hass;
     // Refetch the plant list when Plantsistant's entities change (plant added,
     // edited or removed); live values come straight from hass.states.
-    const signature = Object.values(hass.entities ?? {})
-      .filter((e) => e.platform === "plantsistant")
-      .map((e) => e.entity_id)
-      .sort()
-      .join(",");
+    const signature = entitySignature(hass);
     if (signature !== this._entitySignature) {
       this._entitySignature = signature;
       void this._load();
@@ -139,7 +149,7 @@ export class PlantsistantCard extends LitElement {
     if (!this._hass || this._loading) return;
     this._loading = true;
     try {
-      this._plants = await this._hass.callWS<Plant[]>({ type: "plantsistant/plants/list" });
+      this._plants = await loadPlants(this._hass);
       this._error = undefined;
     } catch (err: any) {
       this._error = ERRORS[err?.code] ?? err?.message ?? String(err);
@@ -237,41 +247,9 @@ export class PlantsistantCard extends LitElement {
   }
 
   /** Which mood to show, and what the plant says. */
+  /** Which mood to show, and what the plant says. */
   private _mood(plant: Plant): { mood: string; say: string } {
-    const hass = this._hass!;
-    const ents = plant.entities;
-    const statusState = ents.status ? hass.states[ents.status] : undefined;
-    const status = statusState?.state ?? "unavailable";
-    const problems: { metric: string; status: string }[] =
-      statusState?.attributes.problems ?? [];
-    const has = (metric: string, st: string) =>
-      problems.some((p) => p.metric === metric && p.status === st);
-    const pick = (lines: string[]) => lines[hash(plant.plant_id) % lines.length];
-
-    switch (status) {
-      case "ok":
-        return {
-          mood: "happy",
-          say: pick(["Feeling great!", "Living my best life.", "All good here!", "Thriving!"]),
-        };
-      case "needs_water":
-        return { mood: "thirsty", say: `Thirsty! ${capitalise(this._amountText(plant))}, please.` };
-      case "attention":
-      case "needs_care":
-        if (has("soil_moisture", "high")) return { mood: "too_wet", say: "Glug… too much water!" };
-        if (has("air_temperature", "low") || has("soil_temperature", "low")) {
-          return { mood: "too_cold", say: "Brrr, it's cold in here." };
-        }
-        if (has("illuminance", "high")) return { mood: "too_hot", say: "Too much sun!" };
-        if (has("air_humidity", "low")) return { mood: "too_hot", say: "The air is so dry…" };
-        return { mood: "too_hot", say: "Phew, it's hot in here." };
-      case "sensor_issue":
-        return { mood: "sensor_issue", say: "I can't feel my sensor." };
-      case "no_sensors":
-        return { mood: "no_sensors", say: "Napping. I'll tell you when I'm thirsty." };
-      default:
-        return { mood: "no_sensors", say: "Waking up…" };
-    }
+    return plantMood(this._hass!, plant);
   }
 
   private _renderPlant(plant: Plant): TemplateResult {
@@ -373,14 +351,6 @@ export class PlantsistantCard extends LitElement {
     `;
   }
 
-  private _amountText(plant: Plant): string {
-    const amount = plant.entities.water_amount
-      ? this._hass!.states[plant.entities.water_amount]
-      : undefined;
-    return amount && !isNaN(Number(amount.state))
-      ? `about ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}`
-      : "until it drains";
-  }
 
   private _wateringText(plant: Plant, status: string): string {
     const hass = this._hass!;
@@ -1528,85 +1498,6 @@ export class PlantsistantCard extends LitElement {
 }
 
 // --- helpers -----------------------------------------------------------------------
-
-function fmt(v: number | undefined): string {
-  if (v === undefined || isNaN(v)) return "";
-  const digits = Math.abs(v) >= 100 ? 0 : 1;
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(v);
-}
-
-/** "58%", "19.5 °C", "14,200 lx". */
-function withUnit(text: string, unit: string): string {
-  if (!unit) return text;
-  return unit === "%" ? `${text}%` : `${text} ${unit}`;
-}
-
-/** Limits are stored in canonical units (°C); show them in the entity's unit. */
-function displayLimits(limits: Limits, key: string, unit: string): Limits {
-  if (!key.includes("temperature") || unit !== "°F") return limits;
-  const f = (c?: number) => (c === undefined ? undefined : (c * 9) / 5 + 32);
-  return { min: f(limits.min), max: f(limits.max) };
-}
-
-/** Draw a mood (pixel art generated by assets/make_moods.py, so safe to inline). */
-function moodSvg(mood: string, size = ""): TemplateResult {
-  return html`<svg
-    class=${size}
-    viewBox="0 0 32 32"
-    shape-rendering="crispEdges"
-    aria-hidden="true"
-  >
-    ${unsafeSVG(MOODS[mood] ?? MOODS.happy)}
-  </svg>`;
-}
-
-const METRIC_ICONS: Record<string, string> = {
-  soil_moisture: "mdi:water-percent",
-  soil_temperature: "mdi:thermometer",
-  soil_conductivity: "mdi:flash",
-  soil_ph: "mdi:ph",
-  illuminance: "mdi:white-balance-sunny",
-  air_temperature: "mdi:home-thermometer",
-  air_humidity: "mdi:water",
-  co2: "mdi:molecule-co2",
-};
-
-/** Small stable number from a string (so a plant keeps the same greeting). */
-function hash(text: string): number {
-  let h = 0;
-  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
-
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** Limits are stored in °C; show and enter temperatures in the user's unit. */
-function fromCanonical(key: string, value: number, tempUnit: string): number {
-  const v = key.includes("temperature") && tempUnit === "°F" ? (value * 9) / 5 + 32 : value;
-  return Math.round(v * 10) / 10;
-}
-
-function toCanonical(key: string, value: number, tempUnit: string): number {
-  const v = key.includes("temperature") && tempUnit === "°F" ? ((value - 32) * 5) / 9 : value;
-  return Math.round(v * 100) / 100;
-}
-
-function displayUnit(key: string, unit: string | null, tempUnit: string): string {
-  if (key.includes("temperature")) return tempUnit;
-  return unit ?? "";
-}
-
-function relative(iso: string, language: string): string {
-  const diff = new Date(iso).getTime() - Date.now();
-  const rtf = new Intl.RelativeTimeFormat(language || "en", { numeric: "auto" });
-  const minutes = Math.round(diff / 60000);
-  if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 36) return rtf.format(hours, "hour");
-  return rtf.format(Math.round(hours / 24), "day");
-}
 
 /** ha-form is loaded lazily by HA; make sure it exists before the wizard opens. */
 async function ensureHaForm(): Promise<void> {
