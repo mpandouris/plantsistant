@@ -508,3 +508,31 @@ async def test_edit_without_moving_leaves_sensors_alone(
     [plant] = plants(hass, hub.entry_id)
     assert plant.title == "Spiky the Second"
     assert plant_device(hass, plant).area_id == office.id
+
+
+async def test_plant_type_search_and_default_name(
+    hass: HomeAssistant, hub: MockConfigEntry, office: ar.AreaEntry
+) -> None:
+    """Plant type is searchable (free text refused); an empty name takes the type's name."""
+    result = await _start(hass, hub)
+    _, type_selector = section_field(result["data_schema"], None, "preset")
+    assert type_selector.config["custom_value"] is True
+    assert field_names(result["data_schema"])[0] == "preset"  # type comes first
+
+    result = await _configure(
+        hass, result["flow_id"], {"preset": "monstera-ish", CONF_AREA_ID: office.id}
+    )
+    assert result["errors"] == {"preset": "unknown_type"}
+
+    result = await _configure(
+        hass, result["flow_id"], {"preset": "builtin:zz_plant", CONF_AREA_ID: office.id}
+    )
+    assert result["step_id"] == "sensors"
+    result = await _configure(hass, result["flow_id"], {"soil": {}, "room": {}})
+    result = await _configure(
+        hass,
+        result["flow_id"],
+        {"watering_trigger": "sensor_or_interval", "watering_every_days": 14, "pot_size": "small"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "ZZ plant"

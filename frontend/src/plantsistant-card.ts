@@ -28,14 +28,31 @@ import type {
 
 const METRIC_ORDER = Object.keys(METRIC_LABELS);
 const NO_AREA = "__none__";
+/** Shown before typing anything in the plant type search. */
+const POPULAR = [
+  "snake_plant",
+  "monstera",
+  "pothos",
+  "peace_lily",
+  "spider_plant",
+  "zz_plant",
+  "fiddle_leaf_fig",
+  "basil",
+];
 
 interface Wizard {
+  mode: "add" | "edit";
+  plant?: Plant;
   step: 1 | 2 | 3;
   data: Record<string, any>;
   presets: Preset[];
   form?: PlantForm;
   busy: boolean;
   error?: string;
+  query: string;
+  typeChosen: boolean;
+  nameTouched: boolean;
+  confirmDelete: boolean;
 }
 
 interface Group {
@@ -202,14 +219,26 @@ export class PlantsistantCard extends LitElement {
     const watered = this._watered.has(plant.plant_id);
     return html`
       <div class="plant status-${status}">
-        <button
-          class="plant-head"
-          @click=${() => ents.status && this._moreInfo(ents.status)}
-          title="Details"
-        >
-          <span class="name">${plant.name}</span>
+        <div class="plant-head">
+          <button
+            class="name"
+            @click=${() => ents.status && this._moreInfo(ents.status)}
+            title="Details"
+          >
+            ${plant.name}
+          </button>
           <span class="chip">${STATUS_LABELS[status] ?? status}</span>
-        </button>
+          ${this._config.show_add !== false
+            ? html`<button
+                class="icon"
+                title="Edit ${plant.name}"
+                aria-label="Edit ${plant.name}"
+                @click=${() => this._openWizard(plant.area_id ?? undefined, plant)}
+              >
+                <ha-icon icon="mdi:pencil"></ha-icon>
+              </button>`
+            : nothing}
+        </div>
         ${metrics.length
           ? html`<div class="metrics">
               ${metrics.map((key) => this._renderMetric(plant, key))}
@@ -304,9 +333,13 @@ export class PlantsistantCard extends LitElement {
     );
   }
 
-  // --- the Add plant wizard --------------------------------------------------------
+  // --- the Add / Edit plant wizard -------------------------------------------------
+  //
+  // Few choices on screen: step 1 is plant type -> name -> room; step 2 shows only soil
+  // moisture (other sensors folded away); step 3 shows only the pot size (watering
+  // settings folded away). Editing uses the same steps, pre-filled, with Save and Delete.
 
-  private async _openWizard(areaId?: string): Promise<void> {
+  private async _openWizard(areaId?: string, plant?: Plant): Promise<void> {
     if (!this._hass) return;
     await ensureHaForm();
     let presets: Preset[] = [];
@@ -316,11 +349,29 @@ export class PlantsistantCard extends LitElement {
       this._error = ERRORS[err?.code] ?? err?.message ?? String(err);
       return;
     }
+    const data: Record<string, any> = plant
+      ? {
+          name: plant.name,
+          area_id: plant.area_id ?? "",
+          preset: plant.preset_ref?.key ?? "",
+          show_all: false,
+          sources: { ...plant.sources },
+          pot_size: plant.pot.size ?? "medium",
+          trigger: plant.watering.trigger ?? "sensor_or_interval",
+          every_days: plant.watering.every_days ?? 7,
+        }
+      : { name: "", area_id: areaId ?? "", preset: "", show_all: false, sources: {} };
     this._wizard = {
+      mode: plant ? "edit" : "add",
+      plant,
       step: 1,
       presets,
       busy: false,
-      data: { name: "", area_id: areaId ?? "", preset: "", show_all: false, sources: {} },
+      data,
+      query: "",
+      typeChosen: !!plant,
+      nameTouched: !!plant,
+      confirmDelete: false,
     };
   }
 
@@ -338,27 +389,108 @@ export class PlantsistantCard extends LitElement {
     if (this._wizard) this._wizard = { ...this._wizard, ...patch };
   }
 
+  private _type(): Preset | undefined {
+    const w = this._wizard!;
+    return w.presets.find((p) => p.key === w.data.preset);
+  }
+
+  // step 1: plant type picker --------------------------------------------------------
+
+  private _matches(): Preset[] {
+    const w = this._wizard!;
+    const q = w.query.trim().toLocaleLowerCase();
+    if (!q) {
+      const popular = POPULAR.map((id) => w.presets.find((p) => p.key === `builtin:${id}`));
+      const household = w.presets.filter((p) => p.source === "household");
+      return [...household, ...popular.filter((p): p is Preset => !!p)].slice(0, 8);
+    }
+    const scored = w.presets
+      .map((p) => {
+        const names = [p.name, ...(p.aliases ?? [])].map((n) => n.toLocaleLowerCase());
+        const score = names.some((n) => n.startsWith(q))
+          ? 0
+          : names.some((n) => n.split(/[\s(-]+/).some((word) => word.startsWith(q)))
+            ? 1
+            : names.some((n) => n.includes(q))
+              ? 2
+              : -1;
+        return { p, score };
+      })
+      .filter((x) => x.score >= 0)
+      .sort((a, b) => a.score - b.score || a.p.name.localeCompare(b.p.name));
+    return scored.slice(0, 8).map((x) => x.p);
+  }
+
+  private _chooseType(preset: Preset | undefined): void {
+    const w = this._wizard!;
+    const routine = preset?.routines?.[0];
+    const data: Record<string, any> = { ...w.data, preset: preset?.key ?? "" };
+    if (!w.nameTouched || !String(w.data.name ?? "").trim()) data.name = preset?.name ?? "";
+    if (preset) {
+      // the type brings its own watering advice
+      data.trigger = routine?.trigger ?? "sensor_or_interval";
+      data.every_days = routine?.every_days ?? 7;
+    }
+    this._patch({ data, typeChosen: true, query: "", error: undefined });
+  }
+
+  private _renderTypePicker(): TemplateResult {
+    const w = this._wizard!;
+    const type = this._type();
+    if (w.typeChosen) {
+      return html`
+        <div class="field-label">Plant type</div>
+        <div class="type-chosen">
+          <ha-icon icon=${type?.icon ?? "mdi:sprout"}></ha-icon>
+          <span>${type ? type.label ?? type.name : "Other / not sure"}</span>
+          <button class="text" @click=${() => this._patch({ typeChosen: false })}>Change</button>
+        </div>
+      `;
+    }
+    const matches = this._matches();
+    return html`
+      <label class="field-label" for="type-search">Plant type</label>
+      <input
+        id="type-search"
+        class="search"
+        type="search"
+        autocomplete="off"
+        placeholder="Search, e.g. snake plant"
+        .value=${w.query}
+        @input=${(e: Event) => this._patch({ query: (e.target as HTMLInputElement).value })}
+        @keydown=${(e: KeyboardEvent) => {
+          if (e.key === "Enter" && matches.length) {
+            e.preventDefault();
+            this._chooseType(matches[0]);
+          }
+        }}
+      />
+      <div class="results" role="listbox" aria-label="Plant types">
+        ${!w.query.trim() ? html`<div class="results-hint">Popular</div>` : nothing}
+        ${matches.map(
+          (p) => html`<button role="option" class="result" @click=${() => this._chooseType(p)}>
+            <ha-icon icon=${p.icon ?? "mdi:sprout"}></ha-icon>${p.label ?? p.name}
+          </button>`,
+        )}
+        ${w.query.trim() && !matches.length
+          ? html`<div class="results-hint">No match. Pick "Other / not sure" and set the
+              watering yourself.</div>`
+          : nothing}
+        <button role="option" class="result other" @click=${() => this._chooseType(undefined)}>
+          <ha-icon icon="mdi:help-circle-outline"></ha-icon>Other / not sure
+        </button>
+      </div>
+    `;
+  }
+
+  // ha-form schemas ------------------------------------------------------------------
+
   private _schema(): any[] {
     const w = this._wizard!;
     if (w.step === 1) {
       return [
         { name: "name", required: true, selector: { text: {} } },
         { name: "area_id", required: true, selector: { area: {} } },
-        {
-          name: "preset",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "", label: "No preset (set limits later)" },
-                ...w.presets.map((p) => ({
-                  value: p.key,
-                  label: p.source === "household" ? `${p.name} (household)` : p.name,
-                })),
-              ],
-            },
-          },
-        },
       ];
     }
     if (w.step === 2) {
@@ -375,24 +507,19 @@ export class PlantsistantCard extends LitElement {
         },
       });
       const metrics = w.form?.metrics ?? [];
+      const moisture = metrics.filter((m) => m.key === "soil_moisture");
+      const others = metrics.filter((m) => m.key !== "soil_moisture");
+      const othersSet = others.some((m) => (w.data.sources?.[m.key] ?? []).length);
       return [
+        ...moisture.map(selector),
         {
           type: "expandable",
-          name: "soil",
-          title: "Soil (in the pot)",
-          expanded: true,
+          name: "more",
+          title: "More sensors",
+          expanded: othersSet || w.data.show_all,
           flatten: true,
-          schema: metrics.filter((m) => m.group === "soil").map(selector),
+          schema: [...others.map(selector), { name: "show_all", selector: { boolean: {} } }],
         },
-        {
-          type: "expandable",
-          name: "room",
-          title: "Room",
-          expanded: true,
-          flatten: true,
-          schema: metrics.filter((m) => m.group === "room").map(selector),
-        },
-        { name: "show_all", selector: { boolean: {} } },
       ];
     }
     const potSizes = Object.keys(w.form?.pot_sizes ?? POT_LABELS);
@@ -401,26 +528,40 @@ export class PlantsistantCard extends LitElement {
         name: "pot_size",
         required: true,
         selector: {
-          select: { mode: "dropdown", options: potSizes.map((v) => ({ value: v, label: POT_LABELS[v] ?? v })) },
-        },
-      },
-      {
-        name: "trigger",
-        required: true,
-        selector: {
           select: {
             mode: "dropdown",
-            options: (w.form?.triggers ?? Object.keys(TRIGGER_LABELS)).map((v) => ({
-              value: v,
-              label: TRIGGER_LABELS[v] ?? v,
-            })),
+            options: potSizes.map((v) => ({ value: v, label: POT_LABELS[v] ?? v })),
           },
         },
       },
       {
-        name: "every_days",
-        required: true,
-        selector: { number: { min: 1, max: 365, step: 1, mode: "box", unit_of_measurement: "days" } },
+        type: "expandable",
+        name: "advanced",
+        title: "Watering (advanced)",
+        expanded: false,
+        flatten: true,
+        schema: [
+          {
+            name: "trigger",
+            required: true,
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: (w.form?.triggers ?? Object.keys(TRIGGER_LABELS)).map((v) => ({
+                  value: v,
+                  label: TRIGGER_LABELS[v] ?? v,
+                })),
+              },
+            },
+          },
+          {
+            name: "every_days",
+            required: true,
+            selector: {
+              number: { min: 1, max: 365, step: 1, mode: "box", unit_of_measurement: "days" },
+            },
+          },
+        ],
       },
     ];
   }
@@ -438,10 +579,13 @@ export class PlantsistantCard extends LitElement {
     if (w.step === 2) {
       const { show_all, ...sources } = value;
       this._patch({ data: { ...w.data, show_all: !!show_all, sources }, error: undefined });
-    } else {
-      this._patch({ data: { ...w.data, ...value }, error: undefined });
+      return;
     }
+    const nameTouched = w.nameTouched || (w.step === 1 && value.name !== w.data.name);
+    this._patch({ data: { ...w.data, ...value }, nameTouched, error: undefined });
   }
+
+  // navigation -----------------------------------------------------------------------
 
   private async _next(): Promise<void> {
     const w = this._wizard;
@@ -454,20 +598,13 @@ export class PlantsistantCard extends LitElement {
         const form = await this._hass.callWS<PlantForm>({
           type: "plantsistant/plant/form",
           area_id: w.data.area_id,
+          ...(w.plant ? { plant_id: w.plant.plant_id } : {}),
         });
-        const preset = w.presets.find((p) => p.key === w.data.preset);
-        const routine = preset?.routines?.[0];
         this._patch({
           step: 2,
           form,
           busy: false,
-          data: {
-            ...w.data,
-            sources: { ...form.suggested },
-            pot_size: w.data.pot_size ?? "medium",
-            trigger: routine?.trigger ?? "sensor_or_interval",
-            every_days: routine?.every_days ?? 7,
-          },
+          data: { ...w.data, sources: this._sourcesFor(form), ...this._wateringDefaults() },
         });
       } catch (err: any) {
         this._patch({ busy: false, error: ERRORS[err?.code] ?? err?.message ?? String(err) });
@@ -475,10 +612,34 @@ export class PlantsistantCard extends LitElement {
       return;
     }
     if (w.step === 2) {
-      this._patch({ step: 3 });
+      this._patch({ step: 3, error: undefined });
       return;
     }
-    await this._create();
+    await this._save();
+  }
+
+  /** New plant: the room's suggestions. Editing: its sensors; a new room swaps room sensors. */
+  private _sourcesFor(form: PlantForm): Record<string, string[]> {
+    const w = this._wizard!;
+    if (!w.plant) return { ...form.suggested };
+    if (w.data.area_id === w.plant.area_id) return { ...w.data.sources };
+    const sources: Record<string, string[]> = {};
+    for (const m of form.metrics) {
+      const current: string[] = w.data.sources?.[m.key] ?? [];
+      const picked = m.group === "soil" ? current : (form.suggested[m.key] ?? []);
+      if (picked.length) sources[m.key] = picked;
+    }
+    return sources;
+  }
+
+  private _wateringDefaults(): Record<string, any> {
+    const w = this._wizard!;
+    const routine = this._type()?.routines?.[0];
+    return {
+      pot_size: w.data.pot_size ?? "medium",
+      trigger: w.data.trigger ?? routine?.trigger ?? "sensor_or_interval",
+      every_days: w.data.every_days ?? routine?.every_days ?? 7,
+    };
   }
 
   private _back(): void {
@@ -488,23 +649,34 @@ export class PlantsistantCard extends LitElement {
     else this._patch({ step: (w.step - 1) as 1 | 2, error: undefined });
   }
 
-  private async _create(): Promise<void> {
+  private async _save(): Promise<void> {
     const w = this._wizard!;
+    if (!String(w.data.name ?? "").trim()) {
+      return this._patch({ step: 1, error: ERRORS.name_required });
+    }
     this._patch({ busy: true, error: undefined });
     const sources = Object.fromEntries(
       Object.entries(w.data.sources ?? {}).filter(([, ids]) => Array.isArray(ids) && ids.length),
     );
+    const common = {
+      name: String(w.data.name).trim(),
+      area_id: w.data.area_id,
+      preset: w.data.preset || null,
+      ...this._wateringDefaults(),
+      every_days: Number(this._wateringDefaults().every_days),
+    };
     try {
-      await this._hass!.callWS({
-        type: "plantsistant/plant/create",
-        name: String(w.data.name).trim(),
-        area_id: w.data.area_id,
-        preset: w.data.preset || null,
-        sources,
-        pot_size: w.data.pot_size,
-        trigger: w.data.trigger,
-        every_days: Number(w.data.every_days),
-      });
+      if (w.plant) {
+        await this._hass!.callWS({
+          type: "plantsistant/plant/update",
+          plant_id: w.plant.plant_id,
+          ...common,
+          // only send sensors once the sensors step was loaded (a room change swaps them)
+          ...(w.form ? { sources } : {}),
+        });
+      } else {
+        await this._hass!.callWS({ type: "plantsistant/plant/create", ...common, sources });
+      }
       this._closeWizard();
       void this._load();
     } catch (err: any) {
@@ -513,19 +685,47 @@ export class PlantsistantCard extends LitElement {
     }
   }
 
+  private async _delete(): Promise<void> {
+    const w = this._wizard!;
+    if (!w.plant) return;
+    this._patch({ busy: true, error: undefined });
+    try {
+      await this._hass!.callWS({ type: "plantsistant/plant/delete", plant_id: w.plant.plant_id });
+      this._closeWizard();
+      void this._load();
+    } catch (err: any) {
+      this._patch({ busy: false, error: ERRORS[err?.code] ?? err?.message ?? String(err) });
+    }
+  }
+
+  // rendering ------------------------------------------------------------------------
+
+  private _hint(): string {
+    const w = this._wizard!;
+    if (w.step === 1) {
+      return w.plant
+        ? "Change what you like. Each step has Save."
+        : "Pick the kind of plant: it fills in how much and how often to water.";
+    }
+    if (w.step === 2) {
+      const found = !w.plant && Object.values(w.form?.suggested ?? {}).some((ids) => ids.length);
+      const room = this._hass?.areas?.[w.data.area_id]?.name ?? "this room";
+      return found
+        ? `Sensors found in ${room} were filled in. No sensor? Leave it empty: the plant still gets reminders.`
+        : "Pick the soil sensor in this plant's pot. No sensor? Leave it empty: the plant still gets reminders.";
+    }
+    const type = this._type();
+    const every = Number(this._wateringDefaults().every_days);
+    const base = `Without a moisture reading, it is watered about every ${every} day${every === 1 ? "" : "s"}.`;
+    return type?.notes ? `${type.name}: ${type.notes} ${base}` : base;
+  }
+
   private _renderWizard(): TemplateResult {
     const w = this._wizard!;
-    const preset = w.presets.find((p) => p.key === w.data.preset);
-    const titles = { 1: "Add a plant", 2: "Sensors", 3: "Watering" } as const;
-    const hints = {
-      1: "Give it a name and choose its room. A preset fills in sensible limits and watering for this kind of plant.",
-      2: "Link the sensors that measure this plant. Leave a field empty if there is none: the plant still gets watering reminders on an interval. Sensors in the room were filled in for you.",
-      3: preset?.notes
-        ? `${preset.name}: ${preset.notes}`
-        : "You can fine-tune limits later under Settings → Devices & services → Plantsistant → Edit plant.",
-    } as const;
-    // A native modal <dialog> sits in the browser's top layer, so dashboard layouts
-    // (sections view containers, transforms) can't clip or mis-position it.
+    const editing = w.mode === "edit";
+    const titles = editing
+      ? ({ 1: `Edit ${w.plant!.name}`, 2: "Sensors", 3: "Pot and watering" } as const)
+      : ({ 1: "Add a plant", 2: "Sensors", 3: "Pot and watering" } as const);
     return html`
       <dialog
         id="wizard"
@@ -541,8 +741,9 @@ export class PlantsistantCard extends LitElement {
             <h2 id="wizard-title">${titles[w.step]}</h2>
             <span class="step">Step ${w.step} of 3</span>
           </div>
-          <p class="hint">${hints[w.step]}</p>
+          <p class="hint">${this._hint()}</p>
           ${w.error ? html`<div class="error" role="alert">${w.error}</div>` : nothing}
+          ${w.step === 1 ? this._renderTypePicker() : nothing}
           <ha-form
             .hass=${this._hass}
             .data=${this._formData()}
@@ -551,12 +752,34 @@ export class PlantsistantCard extends LitElement {
               s.title ?? FIELD_LABELS[s.name] ?? s.name}
             @value-changed=${this._valueChanged}
           ></ha-form>
-          <div class="actions">
-            <button class="text" @click=${this._back}>${w.step === 1 ? "Cancel" : "Back"}</button>
-            <button class="primary" ?disabled=${w.busy} @click=${this._next}>
-              ${w.step === 3 ? "Add plant" : "Next"}
-            </button>
-          </div>
+          ${w.confirmDelete
+            ? html`<div class="confirm" role="alert">
+                <span>Delete ${w.plant!.name}? Its history and reminders go too.</span>
+                <button class="text" @click=${() => this._patch({ confirmDelete: false })}>
+                  Keep
+                </button>
+                <button class="danger" ?disabled=${w.busy} @click=${this._delete}>Delete</button>
+              </div>`
+            : html`<div class="actions">
+                ${editing && w.step === 1
+                  ? html`<button
+                      class="text danger-text"
+                      @click=${() => this._patch({ confirmDelete: true })}
+                    >
+                      Delete plant
+                    </button>`
+                  : nothing}
+                <span class="spacer"></span>
+                <button class="text" @click=${this._back}>
+                  ${w.step === 1 ? "Cancel" : "Back"}
+                </button>
+                ${editing && w.step < 3
+                  ? html`<button class="text" ?disabled=${w.busy} @click=${this._next}>Next</button>
+                      <button class="primary" ?disabled=${w.busy} @click=${this._save}>Save</button>`
+                  : html`<button class="primary" ?disabled=${w.busy} @click=${this._next}>
+                      ${w.step < 3 ? "Next" : editing ? "Save" : "Add plant"}
+                    </button>`}
+              </div>`}
         </div>
       </dialog>
     `;
@@ -677,14 +900,15 @@ export class PlantsistantCard extends LitElement {
     .plant-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+    }
+    .name {
+      flex: 1;
+      min-width: 0;
       background: none;
       border: none;
       padding: 0;
       text-align: left;
-    }
-    .name {
       font-weight: 500;
       font-size: 1.05rem;
     }
@@ -822,11 +1046,112 @@ export class PlantsistantCard extends LitElement {
       color: var(--ps-muted);
       margin: 8px 0 12px;
     }
-    .actions {
+    .actions,
+    .confirm {
       display: flex;
-      justify-content: flex-end;
+      align-items: center;
       gap: 8px;
       margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .confirm {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent);
+    }
+    .confirm span {
+      flex: 1;
+      min-width: 180px;
+    }
+    button.danger {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 18px;
+      padding: 6px 14px;
+      font-weight: 500;
+      border: none;
+      background: var(--error-color, #db4437);
+      color: #fff;
+    }
+    button.text.danger-text {
+      color: var(--error-color, #db4437);
+      padding-left: 0;
+    }
+    button.icon {
+      background: none;
+      border: none;
+      padding: 4px;
+      border-radius: 50%;
+      color: var(--ps-muted);
+      --mdc-icon-size: 18px;
+      display: inline-flex;
+    }
+    button.icon:hover {
+      color: var(--primary-text-color);
+    }
+    .field-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--ps-muted);
+      margin: 0 0 6px;
+    }
+    .search {
+      width: 100%;
+      box-sizing: border-box;
+      font: inherit;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.2));
+      background: var(--secondary-background-color, transparent);
+      color: var(--primary-text-color);
+    }
+    .search:focus {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 0;
+    }
+    .results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 16px;
+    }
+    .results-hint {
+      width: 100%;
+      font-size: 0.8rem;
+      color: var(--ps-muted);
+    }
+    .result {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.2));
+      background: none;
+      --mdc-icon-size: 16px;
+    }
+    .result:hover {
+      border-color: var(--primary-color);
+    }
+    .result.other {
+      color: var(--ps-muted);
+    }
+    .type-chosen {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--ps-ok) 14%, transparent);
+      --mdc-icon-size: 20px;
+    }
+    .type-chosen span {
+      flex: 1;
+      font-weight: 500;
     }
   `;
 }

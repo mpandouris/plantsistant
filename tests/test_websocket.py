@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.plantsistant.const import DOMAIN
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.setup import async_setup_component
 
 from .helpers import SensorFactory, assert_plant, plants
@@ -222,3 +224,109 @@ async def test_create_plant_with_watering_settings(
     assert result["pot"] == {"size": "large"}
     assert result["watering"] == {"trigger": "interval", "every_days": 10}
     assert result["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # from the preset
+
+
+async def _create(client: Any, **fields: Any) -> dict[str, Any]:
+    await client.send_json_auto_id({"type": "plantsistant/plant/create", **fields})
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    return msg["result"]
+
+
+async def _send(client: Any, **fields: Any) -> dict[str, Any]:
+    await client.send_json_auto_id(fields)
+    result: dict[str, Any] = await client.receive_json()
+    return result
+
+
+async def test_update_plant_from_card(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Rename, move rooms and swap the soil sensor, as a non-admin; limits are kept."""
+    sensors = SensorFactory(hass)
+    soil = sensors.device("Soil sensor", area_id=office.id)
+    probe = sensors.sensor("probe_1", "moisture", "%", 40, device=soil)
+    lounge = ar.async_get(hass).async_create("Lounge")
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    created = await _create(
+        client,
+        name="Snake plant",
+        area_id=office.id,
+        preset="builtin:snake_plant",
+        sources={"soil_moisture": [probe]},
+    )
+    await hass.async_block_till_done()
+
+    msg = await _send(
+        client,
+        type="plantsistant/plant/update",
+        plant_id=created["plant_id"],
+        name="Spiky",
+        area_id=lounge.id,
+        pot_size="large",
+        every_days=10,
+    )
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.title == "Spiky"
+    assert plant.data["area_id"] == lounge.id
+    assert plant.data["sources"]["soil_moisture"][0]["entity_id"] == probe  # kept
+    assert plant.data["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # kept
+    assert plant.data["routines"][0]["every_days"] == 10
+    assert plant.data["pot"] == {"size": "large"}
+    # the plant and its soil sensor moved rooms together
+    assert_plant(hass, plant, "Spiky", lounge.id, status=None)
+    assert dr.async_get(hass).async_get(soil.id).area_id == lounge.id  # type: ignore[union-attr]
+
+
+async def test_update_plant_type_loads_its_values(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Choosing another plant type loads that type's limits and watering."""
+    client = await hass_ws_client(hass)
+    created = await _create(client, name="Mystery", area_id=office.id)
+    await hass.async_block_till_done()
+    msg = await _send(
+        client,
+        type="plantsistant/plant/update",
+        plant_id=created["plant_id"],
+        preset="builtin:fern",
+    )
+    assert msg["success"], msg
+    assert msg["result"]["preset_ref"] == {"key": "builtin:fern", "version": 1}
+    assert msg["result"]["limits"]["soil_moisture"] == {"min": 50.0, "max": 85.0}
+    assert msg["result"]["watering"]["every_days"] == 4
+
+    msg = await _send(client, type="plantsistant/plant/update", plant_id="nope", name="x")
+    assert msg["error"]["code"] == "plant_not_found"
+
+
+async def test_delete_plant_from_card(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """A non-admin can delete a plant; its device goes with it."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    created = await _create(client, name="Basil", area_id=office.id)
+    await hass.async_block_till_done()
+    msg = await _send(client, type="plantsistant/plant/delete", plant_id=created["plant_id"])
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert plants(hass, hub.entry_id) == []
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), hub.entry_id)
+    assert devices == []
+
+    msg = await _send(client, type="plantsistant/plant/delete", plant_id=created["plant_id"])
+    assert msg["error"]["code"] == "plant_not_found"

@@ -289,3 +289,21 @@ async def test_better_todo_unassigned_by_default(
     await hass.async_block_till_done()
     [added] = better.called("add_task")
     assert "assigned_to" not in added
+
+
+async def test_deleted_plant_task_is_removed(
+    hass: HomeAssistant, office: ar.AreaEntry, sensors: SensorFactory
+) -> None:
+    """Deleting a plant that needs water removes its task from the list."""
+    todo = await setup_fake_todo(hass)
+    hub = await _hub(hass, todo_entity="todo.chores")
+    moisture = sensors.sensor("probe", "moisture", "%", 12)
+    plant = await create_plant(hass, hub, office.id, {"soil_moisture": [moisture]}, LIMITS)
+    await hass.async_block_till_done()
+    assert len(_open(todo)) == 1
+
+    hass.config_entries.async_remove_subentry(hub, plant.subentry_id)
+    await hass.async_block_till_done()
+    assert todo.items == []
+    store = hass.data[DOMAIN]["care_store"]
+    assert plant.subentry_id not in store.known_plants()

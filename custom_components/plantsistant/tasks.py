@@ -314,15 +314,21 @@ class TaskManager:
         self._closing: set[str] = set()
 
     async def async_start(self) -> None:
-        """Listen for care events and bring the list in line with what is due."""
-        if self.backend is None:
-            return
-        self._unsubs.append(self.hass.bus.async_listen(EVENT_CARE_DUE, self._on_care_event))
-        self._unsubs.append(self.hass.bus.async_listen(EVENT_CARE_CLEARED, self._on_care_event))
-        self._unsubs.append(
-            self.backend.async_listen(self._watched, self._on_task_completed, self._on_task_missing)
-        )
-        await self.async_reconcile()
+        """Listen for care events and bring the list in line with what is due.
+
+        Also forgets the care state of deleted plants (after removing their tasks).
+        """
+        if self.backend is not None:
+            await self._remove_orphan_tasks()
+            self._unsubs.append(self.hass.bus.async_listen(EVENT_CARE_DUE, self._on_care_event))
+            self._unsubs.append(self.hass.bus.async_listen(EVENT_CARE_CLEARED, self._on_care_event))
+            self._unsubs.append(
+                self.backend.async_listen(
+                    self._watched, self._on_task_completed, self._on_task_missing
+                )
+            )
+            await self.async_reconcile()
+        self.store.prune(set(self.runtimes))
 
     @callback
     def async_stop(self) -> None:
@@ -331,17 +337,21 @@ class TaskManager:
             unsub()
         self._unsubs.clear()
 
-    async def async_forget_plant(self, plant_id: str) -> None:
-        """Remove the task of a plant that is being deleted."""
-        task = self.store.task(plant_id)
-        if self.backend is None or not task or task.get("entity_id") != self.backend.entity_id:
-            return
-        self._closing.add(task["id"])
-        try:
-            await self.backend.async_close(task["id"], complete=False)
-        finally:
-            self._closing.discard(task["id"])
-            self.store.set_task(plant_id, None)
+    async def _remove_orphan_tasks(self) -> None:
+        """Remove the tasks of plants that were deleted (from the card or from Settings)."""
+        assert self.backend is not None
+        for plant_id in self.store.known_plants():
+            if plant_id in self.runtimes:
+                continue
+            task = self.store.task(plant_id)
+            if not task or task.get("entity_id") != self.backend.entity_id:
+                continue
+            self._closing.add(task["id"])
+            try:
+                await self.backend.async_close(task["id"], complete=False)
+            finally:
+                self._closing.discard(task["id"])
+                self.store.set_task(plant_id, None)
 
     async def async_reconcile(self) -> None:
         """One task for every due plant, none for the others."""
