@@ -86,6 +86,7 @@ SECTION_ROOM = "room"
 CONF_TRIGGER = "watering_trigger"
 CONF_EVERY_DAYS = "watering_every_days"
 CONF_POT_SIZE = "pot_size"
+CONF_AMOUNT = "water_amount_ml"
 
 
 class PlantsistantConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -375,6 +376,14 @@ class PlantSubentryFlow(ConfigSubentryFlow):
                 "trigger": user_input.get(CONF_TRIGGER, routine["trigger"]),
                 "every_days": int(user_input.get(CONF_EVERY_DAYS, routine["every_days"])),
             }
+            if (amount := user_input.get(CONF_AMOUNT)) not in (None, ""):
+                new_routine["amount"] = {"mode": "fixed", "ml": float(amount)}
+            elif routine.get("amount", {}).get("mode") == "fixed":
+                # cleared: back to the estimate from the pot size
+                source = (
+                    self._preset.routines[0] if self._preset and self._preset.routines else None
+                )
+                new_routine["amount"] = copy.deepcopy((source or DEFAULT_WATER_ROUTINE)["amount"])
             pot = {**(self._data.get(CONF_POT) or {}), "size": user_input.get(CONF_POT_SIZE)}
             try:
                 data = build_plant_data(
@@ -435,6 +444,13 @@ class PlantSubentryFlow(ConfigSubentryFlow):
         fields[vol.Required(CONF_POT_SIZE)] = SelectSelector(
             SelectSelectorConfig(options=list(POT_SIZES), translation_key="pot_size")
         )
+        fields[vol.Optional(CONF_AMOUNT)] = NumberSelector(
+            NumberSelectorConfig(
+                min=1, max=100000, step=10, unit_of_measurement="mL", mode=NumberSelectorMode.BOX
+            )
+        )
+        if (routine.get("amount") or {}).get("mode") == "fixed":
+            suggested[CONF_AMOUNT] = routine["amount"]["ml"]
         suggested[CONF_TRIGGER] = routine["trigger"]
         suggested[CONF_EVERY_DAYS] = routine["every_days"]
         suggested[CONF_POT_SIZE] = (self._data.get(CONF_POT) or {}).get("size", DEFAULT_POT_SIZE)

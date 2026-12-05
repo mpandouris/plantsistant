@@ -36,6 +36,7 @@ care_data.update(
         "watering_trigger": "When to water",
         "watering_every_days": "Water every",
         "pot_size": "Pot size",
+        "water_amount_ml": "Water amount (optional)",
     }
 )
 care_desc.update(
@@ -43,6 +44,7 @@ care_desc.update(
         "watering_trigger": "With a soil moisture sensor, the sensor decides. Without one (or while it is offline), the interval does.",
         "watering_every_days": "Used when there is no moisture reading.",
         "pot_size": "Used to estimate how much water to give.",
+        "water_amount_ml": "Your own amount per watering. Leave empty to estimate it from the pot size and plant type.",
     }
 )
 

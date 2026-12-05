@@ -280,7 +280,13 @@ class PlantRuntime:
                 current = (
                     reading.status if reading.status in (METRIC_LOW, METRIC_HIGH) else METRIC_OK
                 )
-                target = evaluate_limits(metric, reading.value, limits.get(metric_key, {}), current)
+                metric_limits = dict(limits.get(metric_key, {}))
+                if metric_key == "illuminance":
+                    # A light sensor reads ~0 every night, so an instantaneous minimum would
+                    # flag every plant each evening. Only "too bright" counts until the
+                    # daily light total (DLI) is evaluated instead (Phase 3).
+                    metric_limits.pop("min", None)
+                target = evaluate_limits(metric, reading.value, metric_limits, current)
                 if target == METRIC_OK or target == reading.status:
                     reading.status = target
                     reading.candidate = reading.candidate_since = None

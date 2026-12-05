@@ -39,7 +39,7 @@ async def test_create_plant_as_non_admin(
         "preset_ref": None,
         "sources": {},
         "limits": {},
-        "watering": {"trigger": "sensor_or_interval", "every_days": 7},
+        "watering": {"trigger": "sensor_or_interval", "every_days": 7, "amount_ml": None},
         "pot": {"size": "medium"},
     }
     assert {k: v for k, v in msg["result"].items() if k != "entities"} == expected
@@ -49,7 +49,8 @@ async def test_create_plant_as_non_admin(
     msg = await client.receive_json()
     assert msg["success"]
     [listed] = msg["result"]
-    assert {k: v for k, v in listed.items() if k != "entities"} == expected
+    assert {k: v for k, v in listed.items() if k not in ("entities", "plant_type")} == expected
+    assert listed["plant_type"] is None  # created without a plant type
     # the card reads live values from these entities
     assert set(listed["entities"]) == {
         "status",
@@ -84,7 +85,7 @@ async def test_create_plant_with_preset_and_area_sensors(
     )
     msg = await client.receive_json()
     assert msg["success"], msg
-    assert msg["result"]["preset_ref"] == {"key": "builtin:peace_lily", "version": 1}
+    assert msg["result"]["preset_ref"] == {"key": "builtin:peace_lily", "version": 3}
     assert msg["result"]["sources"] == {"soil_moisture": [moisture]}
 
 
@@ -222,8 +223,8 @@ async def test_create_plant_with_watering_settings(
     assert msg["success"], msg
     result = msg["result"]
     assert result["pot"] == {"size": "large"}
-    assert result["watering"] == {"trigger": "interval", "every_days": 10}
-    assert result["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # from the preset
+    assert result["watering"] == {"trigger": "interval", "every_days": 10, "amount_ml": None}
+    assert result["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # from the preset
 
 
 async def _create(client: Any, **fields: Any) -> dict[str, Any]:
@@ -277,7 +278,7 @@ async def test_update_plant_from_card(
     assert plant.title == "Spiky"
     assert plant.data["area_id"] == lounge.id
     assert plant.data["sources"]["soil_moisture"][0]["entity_id"] == probe  # kept
-    assert plant.data["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # kept
+    assert plant.data["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # kept
     assert plant.data["routines"][0]["every_days"] == 10
     assert plant.data["pot"] == {"size": "large"}
     # the plant and its soil sensor moved rooms together
@@ -302,9 +303,9 @@ async def test_update_plant_type_loads_its_values(
         preset="builtin:fern",
     )
     assert msg["success"], msg
-    assert msg["result"]["preset_ref"] == {"key": "builtin:fern", "version": 1}
-    assert msg["result"]["limits"]["soil_moisture"] == {"min": 50.0, "max": 85.0}
-    assert msg["result"]["watering"]["every_days"] == 4
+    assert msg["result"]["preset_ref"] == {"key": "builtin:fern", "version": 3}
+    assert msg["result"]["limits"]["soil_moisture"] == {"min": 40.0, "max": 75.0}
+    assert msg["result"]["watering"]["every_days"] == 5
 
     msg = await _send(client, type="plantsistant/plant/update", plant_id="nope", name="x")
     assert msg["error"]["code"] == "plant_not_found"
@@ -330,3 +331,100 @@ async def test_delete_plant_from_card(
 
     msg = await _send(client, type="plantsistant/plant/delete", plant_id=created["plant_id"])
     assert msg["error"]["code"] == "plant_not_found"
+
+
+async def test_tweak_limits_and_amount_from_card(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Own limits and water amount, for this plant only; None goes back to the estimate."""
+    client = await hass_ws_client(hass)
+    created = await _create(
+        client,
+        name="Spiky",
+        area_id=office.id,
+        preset="builtin:snake_plant",
+        limits={"soil_moisture": {"min": 20, "max": 55}},
+        amount_ml=250,
+    )
+    await hass.async_block_till_done()
+    assert created["limits"] == {"soil_moisture": {"min": 20.0, "max": 55.0}}
+    assert created["watering"]["amount_ml"] == 250.0
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.data["routines"][0]["amount"] == {"mode": "fixed", "ml": 250.0}
+
+    msg = await _send(
+        client,
+        type="plantsistant/plant/update",
+        plant_id=created["plant_id"],
+        amount_ml=None,
+        limits={"soil_moisture": {"min": 25, "max": 60}, "air_temperature": {"min": 14}},
+    )
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.data["routines"][0]["amount"] == {"mode": "pot_fraction", "fraction": 0.1}
+    assert plant.data["limits"]["air_temperature"] == {"min": 14.0}
+
+    # the plant type itself is untouched
+    snake = hass.data[DOMAIN]["presets"].get("builtin:snake_plant")
+    assert snake.limits["soil_moisture"] == {"min": 8.0, "max": 40.0}
+
+    msg = await _send(
+        client,
+        type="plantsistant/plant/update",
+        plant_id=created["plant_id"],
+        limits={"soil_moisture": {"min": 70, "max": 40}},
+    )
+    assert msg["error"]["code"] == "min_not_below_max"
+
+
+async def test_reload_config(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """A plant set up with older type values is offered, and can take, the new ones."""
+    sensors = SensorFactory(hass)
+    probe = sensors.sensor("probe", "moisture", "%", 40)
+    client = await hass_ws_client(hass)
+    created = await _create(
+        client,
+        name="Spiky",
+        area_id=office.id,
+        preset="builtin:snake_plant",
+        sources={"soil_moisture": [probe]},
+        limits={"soil_moisture": {"min": 15, "max": 60}},
+        amount_ml=250,
+        pot_size="large",
+    )
+    await hass.async_block_till_done()
+    # pretend it was created from an older release of the plant types
+    [plant] = plants(hass, hub.entry_id)
+    hass.config_entries.async_update_subentry(
+        hub, plant, data={**plant.data, "preset_ref": {"key": "builtin:snake_plant", "version": 1}}
+    )
+    await hass.async_block_till_done()
+
+    msg = await _send(client, type="plantsistant/plants/list")
+    [listed] = msg["result"]
+    assert listed["plant_type"]["name"] == "Snake plant"
+    assert listed["plant_type"]["update_available"] is True
+
+    msg = await _send(client, type="plantsistant/plant/reload_type", plant_id=created["plant_id"])
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.data["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # the type's again
+    assert plant.data["routines"][0]["amount"] == {"mode": "pot_fraction", "fraction": 0.1}
+    assert plant.data["preset_ref"]["version"] == 3
+    # kept: sensors, pot, name
+    assert plant.data["sources"]["soil_moisture"][0]["entity_id"] == probe
+    assert plant.data["pot"] == {"size": "large"}
+    assert plant.title == "Spiky"
+
+    msg = await _send(client, type="plantsistant/plants/list")
+    assert msg["result"][0]["plant_type"]["update_available"] is False

@@ -41,7 +41,7 @@ from .plant import (
     suggest_area_sources,
     validate_basics,
 )
-from .presets import DEFAULT_WATER_ROUTINE, TRIGGERS, PresetLibrary
+from .presets import DEFAULT_WATER_ROUTINE, TRIGGERS, Preset, PresetLibrary
 
 
 @callback
@@ -53,6 +53,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_plant_form)
     websocket_api.async_register_command(hass, ws_update_plant)
     websocket_api.async_register_command(hass, ws_delete_plant)
+    websocket_api.async_register_command(hass, ws_reload_plant_type)
 
 
 @callback
@@ -99,6 +100,10 @@ def _plant_dict(
         "watering": {
             "trigger": routines[0].get("trigger"),
             "every_days": routines[0].get("every_days"),
+            # set when the household chose its own amount (else estimated from the pot)
+            "amount_ml": (routines[0].get("amount") or {}).get("ml")
+            if (routines[0].get("amount") or {}).get("mode") == "fixed"
+            else None,
         },
         "pot": dict(data.get(CONF_POT) or {}),
         "entities": entities or {},
@@ -115,13 +120,68 @@ def ws_list_plants(
         connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
         return
     entities = _plant_entities(hass, entry)
-    connection.send_result(
-        msg["id"],
-        [
-            _plant_dict(p.subentry_id, p.title, p.data, entities.get(p.subentry_id))
-            for p in plant_subentries(entry)
-        ],
-    )
+    result = []
+    for plant in plant_subentries(entry):
+        item = _plant_dict(
+            plant.subentry_id, plant.title, plant.data, entities.get(plant.subentry_id)
+        )
+        item["plant_type"] = _type_status(hass, plant.data)
+        result.append(item)
+    connection.send_result(msg["id"], result)
+
+
+@callback
+def _type_status(hass: HomeAssistant, data: Any) -> dict[str, Any] | None:
+    """Return the plant's type, and whether newer values were released since it was set."""
+    ref = data.get(CONF_PRESET_REF) or {}
+    if not (preset := _library(hass).get(ref.get("key"))):
+        return None
+    return {
+        "key": preset.key,
+        "name": preset.name,
+        "version": preset.version,
+        "update_available": preset.version > int(ref.get("version") or 0),
+    }
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "plantsistant/plant/reload_type", vol.Required("plant_id"): str}
+)
+@callback
+def ws_reload_plant_type(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Reload config: give a plant its type's current limits and watering.
+
+    Plantsistant never does this on its own, so a household's adjustments are never
+    replaced by an update. Sensors, room, name and pot size stay as they are.
+    """
+    if (entry := _get_hub(hass)) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    plant_id = msg["plant_id"]
+    if (subentry := entry.subentries.get(plant_id)) is None:
+        connection.send_error(msg["id"], "plant_not_found", f"No plant {plant_id}")
+        return
+    current = dict(subentry.data)
+    key = (current.get(CONF_PRESET_REF) or {}).get("key")
+    if (preset := _library(hass).get(key)) is None:
+        connection.send_error(msg["id"], "preset_not_found", "This plant has no plant type")
+        return
+    try:
+        data = build_plant_data(
+            name=current.get(CONF_NAME, subentry.title),
+            area_id=current[CONF_AREA_ID],
+            sources=copy.deepcopy(dict(current.get(CONF_SOURCES) or {})),
+            preset=preset,
+            aggregation=current.get(CONF_AGGREGATION),
+            pot=current.get(CONF_POT),
+        )
+    except PlantValidationError as err:
+        connection.send_error(msg["id"], err.key, f"Invalid {err.field} {err.placeholders}")
+        return
+    hass.config_entries.async_update_subentry(entry, subentry, data=data)
+    connection.send_result(msg["id"], _plant_dict(plant_id, subentry.title, data))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "plantsistant/presets/list"})
@@ -179,6 +239,26 @@ def ws_plant_form(
     )
 
 
+# Water per watering, in ml: a number overrides the pot-size estimate, None goes back to it.
+AMOUNT_ML = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)))
+
+
+def _apply_watering(
+    routine: dict[str, Any], msg: dict[str, Any], plant_type: Preset | None
+) -> None:
+    """Apply the card's watering fields to `routine` (in place)."""
+    if "every_days" in msg:
+        routine["every_days"] = msg["every_days"]
+    if "trigger" in msg:
+        routine["trigger"] = msg["trigger"]
+    if "amount_ml" in msg:
+        if msg["amount_ml"] is None:  # back to the estimate from the pot size
+            source = plant_type.routines[0] if plant_type and plant_type.routines else None
+            routine["amount"] = copy.deepcopy((source or DEFAULT_WATER_ROUTINE)["amount"])
+        else:
+            routine["amount"] = {"mode": "fixed", "ml": float(msg["amount_ml"])}
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "plantsistant/plant/create",
@@ -190,6 +270,8 @@ def ws_plant_form(
         vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
         vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
         vol.Optional("trigger"): vol.In(list(TRIGGERS)),
+        vol.Optional("amount_ml"): AMOUNT_ML,
+        vol.Optional("limits"): dict,
     }
 )
 @callback
@@ -216,15 +298,13 @@ def ws_create_plant(
         routine = copy.deepcopy(
             preset.routines[0] if preset and preset.routines else DEFAULT_WATER_ROUTINE
         )
-        if "every_days" in msg:
-            routine["every_days"] = msg["every_days"]
-        if "trigger" in msg:
-            routine["trigger"] = msg["trigger"]
+        _apply_watering(routine, msg, preset)
         data = build_plant_data(
             name=name,
             area_id=area_id,
             sources=sources,
             preset=preset,
+            limits=msg.get("limits"),
             routines=[routine],
             pot={"size": msg["pot_size"]} if "pot_size" in msg else None,
         )
@@ -249,6 +329,8 @@ def ws_create_plant(
         vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
         vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
         vol.Optional("trigger"): vol.In(list(TRIGGERS)),
+        vol.Optional("amount_ml"): AMOUNT_ML,
+        vol.Optional("limits"): dict,
     }
 )
 @callback
@@ -303,10 +385,10 @@ def ws_update_plant(
             limits = copy.deepcopy(dict(current.get(CONF_LIMITS) or {}))
             routine = copy.deepcopy((current.get(CONF_ROUTINES) or [DEFAULT_WATER_ROUTINE])[0])
             preset_ref = current.get(CONF_PRESET_REF)
-        if "every_days" in msg:
-            routine["every_days"] = msg["every_days"]
-        if "trigger" in msg:
-            routine["trigger"] = msg["trigger"]
+            preset = _library(hass).get(current_key)
+        if "limits" in msg:
+            limits = msg["limits"]
+        _apply_watering(routine, msg, preset)
         pot = dict(current.get(CONF_POT) or {})
         if "pot_size" in msg:
             pot = {**pot, "size": msg["pot_size"]}
