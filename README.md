@@ -2,7 +2,7 @@
 
 > **Work in progress: not ready for use yet.** Only beta builds exist until 0.1.
 
-Plant care for Home Assistant. Link any sensors, start from presets, and get watering reminders that say how much to give, sent to whatever to-do list or phone you use.
+Plant care for Home Assistant. Pick your plant from 87 plant types, link any sensors you have (or none), and get watering reminders that say how much to give, sent to whatever to-do list or phone you use.
 
 - What it will do: [SPEC.md](SPEC.md)
 - How it gets built: [PLAN.md](PLAN.md)
@@ -12,7 +12,7 @@ Plant care for Home Assistant. Link any sensors, start from presets, and get wat
 1. **Marketplace → Add from a GitHub link** → `https://github.com/mpandouris/plantsistant`, type **Integration**.
 2. On the Plantsistant page: ⋮ → **Include pre-releases**, then **Install**.
 3. Restart Home Assistant (a full restart), then **Settings → Devices & services → Add integration → Plantsistant**.
-4. On the Plantsistant entry, use **Add plant**.
+4. Refresh the browser, then add the **Plantsistant** card to a dashboard (Edit dashboard → Add card → search "Plantsistant") and use **+ Add plant**. Plants can also be added from the Plantsistant entry in Settings.
 
 New betas then show up at the top of **Settings** (⋮ → **Refresh information** on the Marketplace page checks right away). ⋮ → **Install another version** rolls back.
 
@@ -27,6 +27,7 @@ Tests run in Docker, the same way CI does (no local Python needed):
 ```bash
 make test        # current stable HA: ruff, mypy, pytest
 make test-min    # minimum supported HA (2025.8)
+make card        # build the dashboard card (frontend/ -> www/plantsistant-card.js)
 make             # all targets
 ```
 
@@ -34,4 +35,4 @@ Release: push a tag. `v0.1.0-beta.1` → pre-release, `v0.1.0` → release. The 
 
 ## Licence
 
-MIT
+[MIT](https://github.com/mpandouris/plantsistant/blob/main/LICENSE): you may use, copy, change and share Plantsistant, including in your own projects, as long as you keep the copyright notice. It comes as is, without warranty.
