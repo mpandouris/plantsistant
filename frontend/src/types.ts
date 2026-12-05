@@ -55,6 +55,7 @@ export interface Plant {
   watering: { trigger: string; every_days: number; amount_ml?: number | null };
   pot: { size?: string; volume_ml?: number };
   entities: Record<string, string>;
+  plant_type?: { key: string; name: string; version: number; update_available: boolean } | null;
 }
 
 export interface Preset {

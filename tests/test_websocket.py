@@ -49,7 +49,8 @@ async def test_create_plant_as_non_admin(
     msg = await client.receive_json()
     assert msg["success"]
     [listed] = msg["result"]
-    assert {k: v for k, v in listed.items() if k != "entities"} == expected
+    assert {k: v for k, v in listed.items() if k not in ("entities", "plant_type")} == expected
+    assert listed["plant_type"] is None  # created without a plant type
     # the card reads live values from these entities
     assert set(listed["entities"]) == {
         "status",
@@ -378,3 +379,52 @@ async def test_tweak_limits_and_amount_from_card(
         limits={"soil_moisture": {"min": 70, "max": 40}},
     )
     assert msg["error"]["code"] == "min_not_below_max"
+
+
+async def test_reload_config(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """A plant set up with older type values is offered, and can take, the new ones."""
+    sensors = SensorFactory(hass)
+    probe = sensors.sensor("probe", "moisture", "%", 40)
+    client = await hass_ws_client(hass)
+    created = await _create(
+        client,
+        name="Spiky",
+        area_id=office.id,
+        preset="builtin:snake_plant",
+        sources={"soil_moisture": [probe]},
+        limits={"soil_moisture": {"min": 15, "max": 60}},
+        amount_ml=250,
+        pot_size="large",
+    )
+    await hass.async_block_till_done()
+    # pretend it was created from an older release of the plant types
+    [plant] = plants(hass, hub.entry_id)
+    hass.config_entries.async_update_subentry(
+        hub, plant, data={**plant.data, "preset_ref": {"key": "builtin:snake_plant", "version": 1}}
+    )
+    await hass.async_block_till_done()
+
+    msg = await _send(client, type="plantsistant/plants/list")
+    [listed] = msg["result"]
+    assert listed["plant_type"]["name"] == "Snake plant"
+    assert listed["plant_type"]["update_available"] is True
+
+    msg = await _send(client, type="plantsistant/plant/reload_type", plant_id=created["plant_id"])
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    [plant] = plants(hass, hub.entry_id)
+    assert plant.data["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # the type's again
+    assert plant.data["routines"][0]["amount"] == {"mode": "pot_fraction", "fraction": 0.1}
+    assert plant.data["preset_ref"]["version"] == 3
+    # kept: sensors, pot, name
+    assert plant.data["sources"]["soil_moisture"][0]["entity_id"] == probe
+    assert plant.data["pot"] == {"size": "large"}
+    assert plant.title == "Spiky"
+
+    msg = await _send(client, type="plantsistant/plants/list")
+    assert msg["result"][0]["plant_type"]["update_available"] is False

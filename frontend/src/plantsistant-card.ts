@@ -7,6 +7,9 @@
 
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { unsafeSVG } from "lit/directives/unsafe-svg.js";
+
+import { MOODS } from "./moods";
 
 import {
   ERRORS,
@@ -55,6 +58,7 @@ interface Wizard {
   confirmDelete: boolean;
   /** Room the loaded sensor info (form) belongs to. */
   formArea?: string;
+  confirmReload?: boolean;
 }
 
 interface Group {
@@ -174,7 +178,10 @@ export class PlantsistantCard extends LitElement {
     return html`
       <ha-card>
         <div class="header">
-          <div class="title">${this._config.title ?? "Plants"}</div>
+          <div class="heading">
+            <div class="title">${this._config.title ?? "Plants"}</div>
+            ${groups.length ? html`<div class="summary">${this._summary()}</div>` : nothing}
+          </div>
           ${showAdd
             ? html`<button class="primary" @click=${() => this._openWizard(this._config.area)}>
                 <ha-icon icon="mdi:plus"></ha-icon>Add plant
@@ -184,8 +191,8 @@ export class PlantsistantCard extends LitElement {
         ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
         ${!this._error && groups.length === 0
           ? html`<div class="empty">
-              <ha-icon icon="mdi:sprout"></ha-icon>
-              <div>No plants yet.${showAdd ? " Add your first one." : ""}</div>
+              ${moodSvg("no_sensors", "big")}
+              <div>No plants yet.${showAdd ? " Add your first one!" : ""}</div>
             </div>`
           : nothing}
         ${groups.map(
@@ -195,7 +202,7 @@ export class PlantsistantCard extends LitElement {
                 <span>${group.name}</span>
                 ${showAdd && group.areaId !== NO_AREA
                   ? html`<button
-                      class="text"
+                      class="text small"
                       title="Add a plant to ${group.name}"
                       @click=${() => this._openWizard(group.areaId)}
                     >
@@ -212,34 +219,100 @@ export class PlantsistantCard extends LitElement {
     `;
   }
 
-  private _renderPlant(plant: Plant): TemplateResult {
+  /** "3 plants · 1 thirsty · 1 needs attention" or "2 plants · all happy". */
+  private _summary(): string {
+    const plants = this._visiblePlants();
+    const counts: Record<string, number> = {};
+    for (const plant of plants) {
+      const mood = this._mood(plant).mood;
+      counts[mood] = (counts[mood] ?? 0) + 1;
+    }
+    const parts = [`${plants.length} plant${plants.length === 1 ? "" : "s"}`];
+    if (counts.thirsty) parts.push(`${counts.thirsty} thirsty`);
+    const attention = (counts.too_hot ?? 0) + (counts.too_cold ?? 0) + (counts.too_wet ?? 0);
+    if (attention) parts.push(`${attention} need${attention === 1 ? "s" : ""} attention`);
+    if (counts.sensor_issue) parts.push(`${counts.sensor_issue} sensor issue`);
+    if (parts.length === 1 && counts.happy === plants.length) parts.push("all happy");
+    return parts.join(" · ");
+  }
+
+  /** Which mood to show, and what the plant says. */
+  private _mood(plant: Plant): { mood: string; say: string } {
     const hass = this._hass!;
     const ents = plant.entities;
     const statusState = ents.status ? hass.states[ents.status] : undefined;
     const status = statusState?.state ?? "unavailable";
+    const problems: { metric: string; status: string }[] =
+      statusState?.attributes.problems ?? [];
+    const has = (metric: string, st: string) =>
+      problems.some((p) => p.metric === metric && p.status === st);
+    const pick = (lines: string[]) => lines[hash(plant.plant_id) % lines.length];
+
+    switch (status) {
+      case "ok":
+        return {
+          mood: "happy",
+          say: pick(["Feeling great!", "Living my best life.", "All good here!", "Thriving!"]),
+        };
+      case "needs_water":
+        return { mood: "thirsty", say: `Thirsty! ${capitalise(this._amountText(plant))}, please.` };
+      case "attention":
+      case "needs_care":
+        if (has("soil_moisture", "high")) return { mood: "too_wet", say: "Glug… too much water!" };
+        if (has("air_temperature", "low") || has("soil_temperature", "low")) {
+          return { mood: "too_cold", say: "Brrr, it's cold in here." };
+        }
+        if (has("illuminance", "high")) return { mood: "too_hot", say: "Too much sun!" };
+        if (has("air_humidity", "low")) return { mood: "too_hot", say: "The air is so dry…" };
+        return { mood: "too_hot", say: "Phew, it's hot in here." };
+      case "sensor_issue":
+        return { mood: "sensor_issue", say: "I can't feel my sensor." };
+      case "no_sensors":
+        return { mood: "no_sensors", say: "Napping. I'll tell you when I'm thirsty." };
+      default:
+        return { mood: "no_sensors", say: "Waking up…" };
+    }
+  }
+
+  private _renderPlant(plant: Plant): TemplateResult {
+    const hass = this._hass!;
+    const ents = plant.entities;
+    const status = (ents.status && hass.states[ents.status]?.state) || "unavailable";
     const metrics = METRIC_ORDER.filter((key) => ents[key] && hass.states[ents[key]]);
     const watered = this._watered.has(plant.plant_id);
+    const { mood, say } = this._mood(plant);
+    const update = !!plant.plant_type?.update_available;
     return html`
-      <div class="plant status-${status}">
-        <div class="plant-head">
-          <button
-            class="name"
-            @click=${() => ents.status && this._moreInfo(ents.status)}
-            title="Details"
-          >
-            ${plant.name}
-          </button>
-          <span class="chip">${STATUS_LABELS[status] ?? status}</span>
-          ${this._config.show_add !== false
-            ? html`<button
-                class="icon"
-                title="Edit ${plant.name}"
-                aria-label="Edit ${plant.name}"
-                @click=${() => this._openWizard(plant.area_id ?? undefined, plant)}
-              >
-                <ha-icon icon="mdi:pencil"></ha-icon>
-              </button>`
-            : nothing}
+      <div class="plant mood-${mood}">
+        <button
+          class="face"
+          title=${STATUS_LABELS[status] ?? status}
+          aria-label="${plant.name}: ${STATUS_LABELS[status] ?? status}"
+          @click=${() => ents.status && this._moreInfo(ents.status)}
+        >
+          ${moodSvg(mood)}
+        </button>
+        <div class="body">
+          <div class="plant-head">
+            <button
+              class="name"
+              @click=${() => ents.status && this._moreInfo(ents.status)}
+              title="Details"
+            >
+              ${plant.name}
+            </button>
+            ${this._config.show_add !== false
+              ? html`<button
+                  class="icon ${update ? "has-update" : ""}"
+                  title=${update ? `Edit ${plant.name} (new values available)` : `Edit ${plant.name}`}
+                  aria-label="Edit ${plant.name}"
+                  @click=${() => this._openWizard(plant.area_id ?? undefined, plant)}
+                >
+                  <ha-icon icon="mdi:pencil"></ha-icon>
+                </button>`
+              : nothing}
+          </div>
+          <div class="say">${say}</div>
         </div>
         ${metrics.length
           ? html`<div class="metrics">
@@ -247,7 +320,7 @@ export class PlantsistantCard extends LitElement {
             </div>`
           : nothing}
         <div class="footer">
-          <div class="when">${this._wateringText(plant, status)}</div>
+          <span class="when">${this._wateringText(plant, status)}</span>
           ${ents.mark_watered
             ? html`<button
                 class="water ${watered ? "done" : ""}"
@@ -255,7 +328,7 @@ export class PlantsistantCard extends LitElement {
                 @click=${() => this._markWatered(plant)}
               >
                 <ha-icon icon=${watered ? "mdi:check" : "mdi:watering-can"}></ha-icon>
-                ${watered ? "Done" : "Watered"}
+                ${watered ? "Thanks!" : "Watered"}
               </button>`
             : nothing}
         </div>
@@ -283,38 +356,46 @@ export class PlantsistantCard extends LitElement {
     const bandTo = pct(limits.max ?? top);
     const range =
       limits.min !== undefined || limits.max !== undefined
-        ? withUnit(`${fmt(limits.min)}–${fmt(limits.max)}`, unit)
-        : "";
+        ? `Good range: ${withUnit(`${fmt(limits.min)}–${fmt(limits.max)}`, unit)}`
+        : "No limits set";
     return html`
-      <button class="metric" @click=${() => this._moreInfo(entityId)}>
+      <button class="metric" title=${range} @click=${() => this._moreInfo(entityId)}>
+        <ha-icon class="metric-icon" icon=${METRIC_ICONS[key] ?? "mdi:gauge"}></ha-icon>
         <span class="label">${METRIC_LABELS[key]}</span>
-        <span class="value m-${metricStatus}">
-          ${known ? withUnit(fmt(value), unit) : "–"}
-        </span>
         <span class="bar" aria-hidden="true">
           <span class="band" style="left:${bandFrom}%;width:${Math.max(bandTo - bandFrom, 0)}%"></span>
-          ${known ? html`<span class="dot m-${metricStatus}" style="left:${pct(value)}%"></span>` : nothing}
+          ${known
+            ? html`<span class="dot m-${metricStatus}" style="left:${pct(value)}%"></span>`
+            : nothing}
         </span>
-        <span class="range">${range}</span>
+        <span class="value m-${metricStatus}">${known ? withUnit(fmt(value), unit) : "–"}</span>
       </button>
     `;
+  }
+
+  private _amountText(plant: Plant): string {
+    const amount = plant.entities.water_amount
+      ? this._hass!.states[plant.entities.water_amount]
+      : undefined;
+    return amount && !isNaN(Number(amount.state))
+      ? `about ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}`
+      : "until it drains";
   }
 
   private _wateringText(plant: Plant, status: string): string {
     const hass = this._hass!;
     const ents = plant.entities;
-    const amount = ents.water_amount ? hass.states[ents.water_amount] : undefined;
-    const amountText =
-      amount && !isNaN(Number(amount.state))
-        ? `about ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}`
-        : "until it drains";
-    if (status === "needs_water") return `Water now, ${amountText}`;
+    const last = ents.last_watered ? hass.states[ents.last_watered]?.state : undefined;
+    const lastText =
+      last && !["unknown", "unavailable"].includes(last)
+        ? `Watered ${relative(last, hass.language)}`
+        : "";
+    if (status === "needs_water") return lastText || "Not watered yet";
     const next = ents.next_watering ? hass.states[ents.next_watering]?.state : undefined;
     if (next && !["unknown", "unavailable"].includes(next)) {
       return `Next watering ${relative(next, hass.language)}`;
     }
-    if (plant.sources.soil_moisture?.length) return "The moisture sensor decides when";
-    return "";
+    return lastText || (plant.sources.soil_moisture?.length ? "The sensor decides when" : "");
   }
 
   private async _markWatered(plant: Plant): Promise<void> {
@@ -770,6 +851,59 @@ export class PlantsistantCard extends LitElement {
     }
   }
 
+  /** Reload config: explained at the top of Edit, never done automatically. */
+  private _renderReloadNotice(type: NonNullable<Plant["plant_type"]>): TemplateResult {
+    const w = this._wizard!;
+    if (w.confirmReload) {
+      return html`<div class="notice" role="alert">
+        <ha-icon icon="mdi:restore"></ha-icon>
+        <p>
+          Replace this plant's limits and watering with the latest ${type.name} values? Its
+          sensors, room, name and pot size stay. Your own changes to limits, watering interval
+          and water amount are replaced.
+        </p>
+        <div class="notice-actions">
+          <button class="text" @click=${() => this._patch({ confirmReload: false })}>Keep</button>
+          <button class="primary" ?disabled=${w.busy} @click=${this._reloadType}>
+            Reload config
+          </button>
+        </div>
+      </div>`;
+    }
+    return html`<div class="notice ${type.update_available ? "" : "quiet"}">
+      <ha-icon icon=${type.update_available ? "mdi:new-box" : "mdi:information-outline"}></ha-icon>
+      <p>
+        ${type.update_available
+          ? html`<strong>New ${type.name} values are available.</strong> `
+          : nothing}
+        Plantsistant never changes your plants by itself: when new plant values are released,
+        you choose whether to load them, so your own adjustments are never wiped.
+        <strong>Reload config</strong> loads the latest ${type.name} values into this plant.
+      </p>
+      <div class="notice-actions">
+        <button class="text" @click=${() => this._patch({ confirmReload: true })}>
+          Reload config
+        </button>
+      </div>
+    </div>`;
+  }
+
+  private async _reloadType(): Promise<void> {
+    const w = this._wizard!;
+    if (!w.plant) return;
+    this._patch({ busy: true, error: undefined });
+    try {
+      await this._hass!.callWS({
+        type: "plantsistant/plant/reload_type",
+        plant_id: w.plant.plant_id,
+      });
+      this._closeWizard();
+      void this._load();
+    } catch (err: any) {
+      this._patch({ busy: false, error: ERRORS[err?.code] ?? err?.message ?? String(err) });
+    }
+  }
+
   private async _delete(): Promise<void> {
     const w = this._wizard!;
     if (!w.plant) return;
@@ -826,6 +960,7 @@ export class PlantsistantCard extends LitElement {
             <h2 id="wizard-title">${titles[w.step]}</h2>
             ${editing ? nothing : html`<span class="step">Step ${w.step} of 3</span>`}
           </div>
+          ${editing && w.plant?.plant_type ? this._renderReloadNotice(w.plant.plant_type) : nothing}
           ${editing
             ? html`<div class="tabs" role="tablist">
                 ${([
@@ -940,12 +1075,18 @@ export class PlantsistantCard extends LitElement {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 12px;
+      margin-bottom: 4px;
     }
     .title {
-      font-size: 1.25rem;
-      font-weight: 500;
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .summary {
+      color: var(--ps-muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
     }
     .error {
       color: var(--error-color, #db4437);
@@ -956,56 +1097,112 @@ export class PlantsistantCard extends LitElement {
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      padding: 24px 0;
+      padding: 16px 0 8px;
       color: var(--ps-muted);
-      --mdc-icon-size: 40px;
     }
     .area + .area {
-      margin-top: 12px;
+      margin-top: 16px;
     }
     .area-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       color: var(--ps-muted);
-      font-weight: 500;
-      margin: 8px 0 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 14px 2px 8px;
+    }
+    button.small {
+      padding: 2px 8px;
+      font-size: 0.85rem;
+      text-transform: none;
+      letter-spacing: normal;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
     }
     .plant {
-      --ps-status: var(--ps-ok);
-      border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
-      border-left: 4px solid var(--ps-status);
+      --ps-mood: var(--ps-ok);
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      grid-template-areas: "face body" "metrics metrics" "footer footer";
+      column-gap: 12px;
+      row-gap: 10px;
+      padding: 12px;
       border-radius: var(--ps-radius);
-      padding: 10px 12px;
+      background: color-mix(in srgb, var(--ps-mood) 7%, var(--card-background-color, #fff));
+      border: 1px solid color-mix(in srgb, var(--ps-mood) 30%, transparent);
+      transition: background 0.3s;
+    }
+    .plant.mood-thirsty {
+      --ps-mood: var(--ps-water);
+    }
+    .plant.mood-too_hot,
+    .plant.mood-too_cold,
+    .plant.mood-too_wet {
+      --ps-mood: var(--ps-attention);
+    }
+    .plant.mood-sensor_issue,
+    .plant.mood-no_sensors {
+      --ps-mood: var(--ps-issue);
+    }
+    .face {
+      grid-area: face;
+      align-self: start;
+      width: 76px;
+      height: 76px;
+      padding: 6px;
+      border: none;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--ps-mood) 16%, transparent);
+    }
+    .face svg,
+    .empty svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    .empty svg {
+      width: 88px;
+      height: 88px;
+    }
+    .mood-thirsty .face svg {
+      animation: wobble 2.4s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+    .mood-happy .face svg {
+      animation: bob 3s ease-in-out infinite;
+    }
+    @keyframes wobble {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .face svg {
+        animation: none !important;
+      }
+    }
+    .body {
+      grid-area: body;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      background: var(--card-background-color);
-    }
-    .plant.status-needs_water {
-      --ps-status: var(--ps-water);
-    }
-    .plant.status-attention,
-    .plant.status-needs_care {
-      --ps-status: var(--ps-attention);
-    }
-    .plant.status-sensor_issue,
-    .plant.status-unavailable,
-    .plant.status-unknown {
-      --ps-status: var(--ps-issue);
-    }
-    .plant.status-no_sensors {
-      --ps-status: var(--ps-muted);
+      gap: 6px;
     }
     .plant-head {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .name {
       flex: 1;
@@ -1014,52 +1211,67 @@ export class PlantsistantCard extends LitElement {
       border: none;
       padding: 0;
       text-align: left;
-      font-weight: 500;
+      font-weight: 600;
       font-size: 1.05rem;
-    }
-    .chip {
-      font-size: 0.8rem;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--ps-status) 18%, transparent);
-      color: var(--primary-text-color);
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .say {
+      align-self: flex-start;
+      position: relative;
+      font-size: 0.9rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--ps-mood) 18%, transparent);
+      color: var(--primary-text-color);
+    }
+    .say::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 9px;
+      border: 5px solid transparent;
+      border-right-color: color-mix(in srgb, var(--ps-mood) 18%, transparent);
+      border-left: 0;
+    }
     .metrics {
+      grid-area: metrics;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
     .metric {
       display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-areas: "label value" "bar bar" "range range";
-      row-gap: 2px;
+      grid-template-columns: 18px auto minmax(40px, 1fr) auto;
+      align-items: center;
+      column-gap: 6px;
       background: none;
       border: none;
       padding: 0;
       text-align: left;
-    }
-    .metric .label {
-      grid-area: label;
-      color: var(--ps-muted);
       font-size: 0.85rem;
     }
-    .metric .value {
-      grid-area: value;
-      font-weight: 500;
-    }
-    .metric .range {
-      grid-area: range;
+    .metric-icon {
+      --mdc-icon-size: 16px;
       color: var(--ps-muted);
-      font-size: 0.75rem;
+    }
+    .metric .label {
+      color: var(--ps-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .metric .value {
+      font-weight: 600;
+      text-align: right;
+      min-width: 44px;
     }
     .value.m-low,
     .value.m-high {
       color: var(--ps-attention);
     }
     .bar {
-      grid-area: bar;
       position: relative;
       height: 6px;
       border-radius: 3px;
@@ -1070,7 +1282,7 @@ export class PlantsistantCard extends LitElement {
       top: 0;
       bottom: 0;
       border-radius: 3px;
-      background: color-mix(in srgb, var(--ps-ok) 45%, transparent);
+      background: color-mix(in srgb, var(--ps-ok) 50%, transparent);
     }
     .dot {
       position: absolute;
@@ -1088,33 +1300,68 @@ export class PlantsistantCard extends LitElement {
       background: var(--ps-attention);
     }
     .footer {
+      grid-area: footer;
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 6px;
-      margin-top: auto;
-    }
-    .footer button.water {
-      align-self: flex-end;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--ps-mood) 20%, transparent);
     }
     .when {
       color: var(--ps-muted);
       font-size: 0.85rem;
-    }
-    .status-needs_water .when {
-      color: var(--ps-water);
-      font-weight: 500;
+      min-width: 0;
     }
     button.water {
-      background: color-mix(in srgb, var(--ps-water) 14%, transparent);
-      border: 1px solid color-mix(in srgb, var(--ps-water) 40%, transparent);
-      color: var(--primary-text-color);
+      background: var(--ps-water);
+      border: none;
+      color: #fff;
       flex-shrink: 0;
     }
+    .mood-thirsty button.water {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-water) 30%, transparent);
+    }
     button.water.done {
-      background: color-mix(in srgb, var(--ps-ok) 18%, transparent);
-      border-color: transparent;
+      background: var(--ps-ok);
       cursor: default;
+    }
+    button.icon.has-update {
+      position: relative;
+    }
+    button.icon.has-update::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ps-water);
+    }
+    .notice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+      align-items: start;
+      padding: 10px 12px;
+      margin: 10px 0 4px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--ps-water) 12%, transparent);
+      font-size: 0.85rem;
+      --mdc-icon-size: 20px;
+    }
+    .notice.quiet {
+      background: color-mix(in srgb, var(--ps-muted) 10%, transparent);
+    }
+    .notice p {
+      margin: 0;
+    }
+    .notice .notice-actions {
+      grid-column: 2;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
     }
     dialog {
       border: none;
@@ -1299,6 +1546,40 @@ function displayLimits(limits: Limits, key: string, unit: string): Limits {
   if (!key.includes("temperature") || unit !== "°F") return limits;
   const f = (c?: number) => (c === undefined ? undefined : (c * 9) / 5 + 32);
   return { min: f(limits.min), max: f(limits.max) };
+}
+
+/** Draw a mood (pixel art generated by assets/make_moods.py, so safe to inline). */
+function moodSvg(mood: string, size = ""): TemplateResult {
+  return html`<svg
+    class=${size}
+    viewBox="0 0 32 32"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+  >
+    ${unsafeSVG(MOODS[mood] ?? MOODS.happy)}
+  </svg>`;
+}
+
+const METRIC_ICONS: Record<string, string> = {
+  soil_moisture: "mdi:water-percent",
+  soil_temperature: "mdi:thermometer",
+  soil_conductivity: "mdi:flash",
+  soil_ph: "mdi:ph",
+  illuminance: "mdi:white-balance-sunny",
+  air_temperature: "mdi:home-thermometer",
+  air_humidity: "mdi:water",
+  co2: "mdi:molecule-co2",
+};
+
+/** Small stable number from a string (so a plant keeps the same greeting). */
+function hash(text: string): number {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Limits are stored in °C; show and enter temperatures in the user's unit. */
