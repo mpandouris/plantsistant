@@ -81,6 +81,7 @@ class PlantStatusSensor(_PlantEntity):
             "problems": self._runtime.problems(),
             "water_due": self._runtime.water_due,
             "due_reason": self._runtime.due_reason,
+            "due_since": due.isoformat() if (due := self._runtime.due_since) else None,
             "water_amount_ml": self._runtime.water_amount,
         }
 

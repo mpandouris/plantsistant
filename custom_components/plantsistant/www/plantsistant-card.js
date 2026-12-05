@@ -1,77 +1,210 @@
-var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t,e)=>{for(var r=e>1?void 0:e?te(i,t):i,s=h.length-1,l;s>=0;s--)(l=h[s])&&(r=(e?l(i,t,r):l(r))||r);return e&&r&&Xt(i,t,r),r};var G=globalThis,V=G.ShadowRoot&&(G.ShadyCSS===void 0||G.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,lt=Symbol(),bt=new WeakMap,P=class{constructor(i,t,e){if(this._$cssResult$=!0,e!==lt)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=i,this.t=t}get styleSheet(){let i=this.o,t=this.t;if(V&&i===void 0){let e=t!==void 0&&t.length===1;e&&(i=bt.get(t)),i===void 0&&((this.o=i=new CSSStyleSheet).replaceSync(this.cssText),e&&bt.set(t,i))}return i}toString(){return this.cssText}},Ft=h=>new P(typeof h=="string"?h:h+"",void 0,lt),z=(h,...i)=>{let t=h.length===1?h[0]:i.reduce((e,r,s)=>e+(l=>{if(l._$cssResult$===!0)return l.cssText;if(typeof l=="number")return l;throw Error("Value passed to 'css' function must be a 'css' function result: "+l+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(r)+h[s+1],h[0]);return new P(t,h,lt)},Et=(h,i)=>{if(V)h.adoptedStyleSheets=i.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(let t of i){let e=document.createElement("style"),r=G.litNonce;r!==void 0&&e.setAttribute("nonce",r),e.textContent=t.cssText,h.appendChild(e)}},ot=V?h=>h:h=>h instanceof CSSStyleSheet?(i=>{let t="";for(let e of i.cssRules)t+=e.cssText;return Ft(t)})(h):h;var{is:ee,defineProperty:ie,getOwnPropertyDescriptor:re,getOwnPropertyNames:se,getOwnPropertySymbols:he,getPrototypeOf:le}=Object,Y=globalThis,$t=Y.trustedTypes,oe=$t?$t.emptyScript:"",ne=Y.reactiveElementPolyfillSupport,O=(h,i)=>h,N={toAttribute(h,i){switch(i){case Boolean:h=h?oe:null;break;case Object:case Array:h=h==null?h:JSON.stringify(h)}return h},fromAttribute(h,i){let t=h;switch(i){case Boolean:t=h!==null;break;case Number:t=h===null?null:Number(h);break;case Object:case Array:try{t=JSON.parse(h)}catch{t=null}}return t}},K=(h,i)=>!ee(h,i),Ct={attribute:!0,type:String,converter:N,reflect:!1,useDefault:!1,hasChanged:K};Symbol.metadata??=Symbol("metadata"),Y.litPropertyMetadata??=new WeakMap;var A=class extends HTMLElement{static addInitializer(i){this._$Ei(),(this.l??=[]).push(i)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(i,t=Ct){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(i)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(i,t),!t.noAccessor){let e=Symbol(),r=this.getPropertyDescriptor(i,e,t);r!==void 0&&ie(this.prototype,i,r)}}static getPropertyDescriptor(i,t,e){let{get:r,set:s}=re(this.prototype,i)??{get(){return this[t]},set(l){this[t]=l}};return{get:r,set(l){let o=r?.call(this);s?.call(this,l),this.requestUpdate(i,o,e)},configurable:!0,enumerable:!0}}static getPropertyOptions(i){return this.elementProperties.get(i)??Ct}static _$Ei(){if(this.hasOwnProperty(O("elementProperties")))return;let i=le(this);i.finalize(),i.l!==void 0&&(this.l=[...i.l]),this.elementProperties=new Map(i.elementProperties)}static finalize(){if(this.hasOwnProperty(O("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(O("properties"))){let t=this.properties,e=[...se(t),...he(t)];for(let r of e)this.createProperty(r,t[r])}let i=this[Symbol.metadata];if(i!==null){let t=litPropertyMetadata.get(i);if(t!==void 0)for(let[e,r]of t)this.elementProperties.set(e,r)}this._$Eh=new Map;for(let[t,e]of this.elementProperties){let r=this._$Eu(t,e);r!==void 0&&this._$Eh.set(r,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(i){let t=[];if(Array.isArray(i)){let e=new Set(i.flat(1/0).reverse());for(let r of e)t.unshift(ot(r))}else i!==void 0&&t.push(ot(i));return t}static _$Eu(i,t){let e=t.attribute;return e===!1?void 0:typeof e=="string"?e:typeof i=="string"?i.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(i=>this.enableUpdating=i),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(i=>i(this))}addController(i){(this._$EO??=new Set).add(i),this.renderRoot!==void 0&&this.isConnected&&i.hostConnected?.()}removeController(i){this._$EO?.delete(i)}_$E_(){let i=new Map,t=this.constructor.elementProperties;for(let e of t.keys())this.hasOwnProperty(e)&&(i.set(e,this[e]),delete this[e]);i.size>0&&(this._$Ep=i)}createRenderRoot(){let i=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return Et(i,this.constructor.elementStyles),i}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(i=>i.hostConnected?.())}enableUpdating(i){}disconnectedCallback(){this._$EO?.forEach(i=>i.hostDisconnected?.())}attributeChangedCallback(i,t,e){this._$AK(i,e)}_$ET(i,t){let e=this.constructor.elementProperties.get(i),r=this.constructor._$Eu(i,e);if(r!==void 0&&e.reflect===!0){let s=(e.converter?.toAttribute!==void 0?e.converter:N).toAttribute(t,e.type);this._$Em=i,s==null?this.removeAttribute(r):this.setAttribute(r,s),this._$Em=null}}_$AK(i,t){let e=this.constructor,r=e._$Eh.get(i);if(r!==void 0&&this._$Em!==r){let s=e.getPropertyOptions(r),l=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:N;this._$Em=r;let o=l.fromAttribute(t,s.type);this[r]=o??this._$Ej?.get(r)??o,this._$Em=null}}requestUpdate(i,t,e,r=!1,s){if(i!==void 0){let l=this.constructor;if(r===!1&&(s=this[i]),e??=l.getPropertyOptions(i),!((e.hasChanged??K)(s,t)||e.useDefault&&e.reflect&&s===this._$Ej?.get(i)&&!this.hasAttribute(l._$Eu(i,e))))return;this.C(i,t,e)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(i,t,{useDefault:e,reflect:r,wrapped:s},l){e&&!(this._$Ej??=new Map).has(i)&&(this._$Ej.set(i,l??t??this[i]),s!==!0||l!==void 0)||(this._$AL.has(i)||(this.hasUpdated||e||(t=void 0),this._$AL.set(i,t)),r===!0&&this._$Em!==i&&(this._$Eq??=new Set).add(i))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}let i=this.scheduleUpdate();return i!=null&&await i,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[r,s]of this._$Ep)this[r]=s;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[r,s]of e){let{wrapped:l}=s,o=this[r];l!==!0||this._$AL.has(r)||o===void 0||this.C(r,void 0,s,o)}}let i=!1,t=this._$AL;try{i=this.shouldUpdate(t),i?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(e){throw i=!1,this._$EM(),e}i&&this._$AE(t)}willUpdate(i){}_$AE(i){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(i)),this.updated(i)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(i){return!0}update(i){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(i){}firstUpdated(i){}};A.elementStyles=[],A.shadowRootOptions={mode:"open"},A[O("elementProperties")]=new Map,A[O("finalized")]=new Map,ne?.({ReactiveElement:A}),(Y.reactiveElementVersions??=[]).push("2.1.2");var ft=globalThis,Dt=h=>h,J=ft.trustedTypes,St=J?J.createPolicy("lit-html",{createHTML:h=>h}):void 0,zt="$lit$",F=`lit$${Math.random().toFixed(9).slice(2)}$`,Ot="?"+F,ae=`<${Ot}>`,S=document,L=()=>S.createComment(""),U=h=>h===null||typeof h!="object"&&typeof h!="function",ut=Array.isArray,de=h=>ut(h)||typeof h?.[Symbol.iterator]=="function",nt=`[ 	
-\f\r]`,M=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,kt=/-->/g,Bt=/>/g,C=RegExp(`>|${nt}(?:([^\\s"'>=/]+)(${nt}*=${nt}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),Tt=/'/g,Rt=/"/g,Nt=/^(?:script|style|textarea|title)$/i,yt=h=>(i,...t)=>({_$litType$:h,strings:i,values:t}),d=yt(1),De=yt(2),Se=yt(3),v=Symbol.for("lit-noChange"),a=Symbol.for("lit-nothing"),Pt=new WeakMap,D=S.createTreeWalker(S,129);function Mt(h,i){if(!ut(h)||!h.hasOwnProperty("raw"))throw Error("invalid template strings array");return St!==void 0?St.createHTML(i):i}var ce=(h,i)=>{let t=h.length-1,e=[],r,s=i===2?"<svg>":i===3?"<math>":"",l=M;for(let o=0;o<t;o++){let n=h[o],c,p,g=-1,u=0;for(;u<n.length&&(l.lastIndex=u,p=l.exec(n),p!==null);)u=l.lastIndex,l===M?p[1]==="!--"?l=kt:p[1]!==void 0?l=Bt:p[2]!==void 0?(Nt.test(p[2])&&(r=RegExp("</"+p[2],"g")),l=C):p[3]!==void 0&&(l=C):l===C?p[0]===">"?(l=r??M,g=-1):p[1]===void 0?g=-2:(g=l.lastIndex-p[2].length,c=p[1],l=p[3]===void 0?C:p[3]==='"'?Rt:Tt):l===Rt||l===Tt?l=C:l===kt||l===Bt?l=M:(l=C,r=void 0);let f=l===C&&h[o+1].startsWith("/>")?" ":"";s+=l===M?n+ae:g>=0?(e.push(c),n.slice(0,g)+zt+n.slice(g)+F+f):n+F+(g===-2?o:f)}return[Mt(h,s+(h[t]||"<?>")+(i===2?"</svg>":i===3?"</math>":"")),e]},H=class h{constructor({strings:i,_$litType$:t},e){let r;this.parts=[];let s=0,l=0,o=i.length-1,n=this.parts,[c,p]=ce(i,t);if(this.el=h.createElement(c,e),D.currentNode=this.el.content,t===2||t===3){let g=this.el.content.firstChild;g.replaceWith(...g.childNodes)}for(;(r=D.nextNode())!==null&&n.length<o;){if(r.nodeType===1){if(r.hasAttributes())for(let g of r.getAttributeNames())if(g.endsWith(zt)){let u=p[l++],f=r.getAttribute(g).split(F),$=/([.?@])?(.*)/.exec(u);n.push({type:1,index:s,name:$[2],strings:f,ctor:$[1]==="."?dt:$[1]==="?"?ct:$[1]==="@"?gt:T}),r.removeAttribute(g)}else g.startsWith(F)&&(n.push({type:6,index:s}),r.removeAttribute(g));if(Nt.test(r.tagName)){let g=r.textContent.split(F),u=g.length-1;if(u>0){r.textContent=J?J.emptyScript:"";for(let f=0;f<u;f++)r.append(g[f],L()),D.nextNode(),n.push({type:2,index:++s});r.append(g[u],L())}}}else if(r.nodeType===8)if(r.data===Ot)n.push({type:2,index:s});else{let g=-1;for(;(g=r.data.indexOf(F,g+1))!==-1;)n.push({type:7,index:s}),g+=F.length-1}s++}}static createElement(i,t){let e=S.createElement("template");return e.innerHTML=i,e}};function B(h,i,t=h,e){if(i===v)return i;let r=e!==void 0?t._$Co?.[e]:t._$Cl,s=U(i)?void 0:i._$litDirective$;return r?.constructor!==s&&(r?._$AO?.(!1),s===void 0?r=void 0:(r=new s(h),r._$AT(h,t,e)),e!==void 0?(t._$Co??=[])[e]=r:t._$Cl=r),r!==void 0&&(i=B(h,r._$AS(h,i.values),r,e)),i}var at=class{constructor(i,t){this._$AV=[],this._$AN=void 0,this._$AD=i,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(i){let{el:{content:t},parts:e}=this._$AD,r=(i?.creationScope??S).importNode(t,!0);D.currentNode=r;let s=D.nextNode(),l=0,o=0,n=e[0];for(;n!==void 0;){if(l===n.index){let c;n.type===2?c=new I(s,s.nextSibling,this,i):n.type===1?c=new n.ctor(s,n.name,n.strings,this,i):n.type===6&&(c=new pt(s,this,i)),this._$AV.push(c),n=e[++o]}l!==n?.index&&(s=D.nextNode(),l++)}return D.currentNode=S,r}p(i){let t=0;for(let e of this._$AV)e!==void 0&&(e.strings!==void 0?(e._$AI(i,e,t),t+=e.strings.length-2):e._$AI(i[t])),t++}},I=class h{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(i,t,e,r){this.type=2,this._$AH=a,this._$AN=void 0,this._$AA=i,this._$AB=t,this._$AM=e,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let i=this._$AA.parentNode,t=this._$AM;return t!==void 0&&i?.nodeType===11&&(i=t.parentNode),i}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(i,t=this){i=B(this,i,t),U(i)?i===a||i==null||i===""?(this._$AH!==a&&this._$AR(),this._$AH=a):i!==this._$AH&&i!==v&&this._(i):i._$litType$!==void 0?this.$(i):i.nodeType!==void 0?this.T(i):de(i)?this.k(i):this._(i)}O(i){return this._$AA.parentNode.insertBefore(i,this._$AB)}T(i){this._$AH!==i&&(this._$AR(),this._$AH=this.O(i))}_(i){this._$AH!==a&&U(this._$AH)?this._$AA.nextSibling.data=i:this.T(S.createTextNode(i)),this._$AH=i}$(i){let{values:t,_$litType$:e}=i,r=typeof e=="number"?this._$AC(i):(e.el===void 0&&(e.el=H.createElement(Mt(e.h,e.h[0]),this.options)),e);if(this._$AH?._$AD===r)this._$AH.p(t);else{let s=new at(r,this),l=s.u(this.options);s.p(t),this.T(l),this._$AH=s}}_$AC(i){let t=Pt.get(i.strings);return t===void 0&&Pt.set(i.strings,t=new H(i)),t}k(i){ut(this._$AH)||(this._$AH=[],this._$AR());let t=this._$AH,e,r=0;for(let s of i)r===t.length?t.push(e=new h(this.O(L()),this.O(L()),this,this.options)):e=t[r],e._$AI(s),r++;r<t.length&&(this._$AR(e&&e._$AB.nextSibling,r),t.length=r)}_$AR(i=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);i!==this._$AB;){let e=Dt(i).nextSibling;Dt(i).remove(),i=e}}setConnected(i){this._$AM===void 0&&(this._$Cv=i,this._$AP?.(i))}},T=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(i,t,e,r,s){this.type=1,this._$AH=a,this._$AN=void 0,this.element=i,this.name=t,this._$AM=r,this.options=s,e.length>2||e[0]!==""||e[1]!==""?(this._$AH=Array(e.length-1).fill(new String),this.strings=e):this._$AH=a}_$AI(i,t=this,e,r){let s=this.strings,l=!1;if(s===void 0)i=B(this,i,t,0),l=!U(i)||i!==this._$AH&&i!==v,l&&(this._$AH=i);else{let o=i,n,c;for(i=s[0],n=0;n<s.length-1;n++)c=B(this,o[e+n],t,n),c===v&&(c=this._$AH[n]),l||=!U(c)||c!==this._$AH[n],c===a?i=a:i!==a&&(i+=(c??"")+s[n+1]),this._$AH[n]=c}l&&!r&&this.j(i)}j(i){i===a?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,i??"")}},dt=class extends T{constructor(){super(...arguments),this.type=3}j(i){this.element[this.name]=i===a?void 0:i}},ct=class extends T{constructor(){super(...arguments),this.type=4}j(i){this.element.toggleAttribute(this.name,!!i&&i!==a)}},gt=class extends T{constructor(i,t,e,r,s){super(i,t,e,r,s),this.type=5}_$AI(i,t=this){if((i=B(this,i,t,0)??a)===v)return;let e=this._$AH,r=i===a&&e!==a||i.capture!==e.capture||i.once!==e.once||i.passive!==e.passive,s=i!==a&&(e===a||r);r&&this.element.removeEventListener(this.name,this,e),s&&this.element.addEventListener(this.name,this,i),this._$AH=i}handleEvent(i){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,i):this._$AH.handleEvent(i)}},pt=class{constructor(i,t,e){this.element=i,this.type=6,this._$AN=void 0,this._$AM=t,this.options=e}get _$AU(){return this._$AM._$AU}_$AI(i){B(this,i)}};var ge=ft.litHtmlPolyfillSupport;ge?.(H,I),(ft.litHtmlVersions??=[]).push("3.3.3");var Lt=(h,i,t)=>{let e=t?.renderBefore??i,r=e._$litPart$;if(r===void 0){let s=t?.renderBefore??null;e._$litPart$=r=new I(i.insertBefore(L(),s),s,void 0,t??{})}return r._$AI(h),r};var mt=globalThis,w=class extends A{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let i=super.createRenderRoot();return this.renderOptions.renderBefore??=i.firstChild,i}update(i){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(i),this._$Do=Lt(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return v}};w._$litElement$=!0,w.finalized=!0,mt.litElementHydrateSupport?.({LitElement:w});var pe=mt.litElementPolyfillSupport;pe?.({LitElement:w});(mt.litElementVersions??=[]).push("4.2.2");var Z=h=>(i,t)=>{t!==void 0?t.addInitializer(()=>{customElements.define(h,i)}):customElements.define(h,i)};var fe={attribute:!0,type:String,converter:N,reflect:!1,hasChanged:K},ue=(h=fe,i,t)=>{let{kind:e,metadata:r}=t,s=globalThis.litPropertyMetadata.get(r);if(s===void 0&&globalThis.litPropertyMetadata.set(r,s=new Map),e==="setter"&&((h=Object.create(h)).wrapped=!0),s.set(t.name,h),e==="accessor"){let{name:l}=t;return{set(o){let n=i.get.call(this);i.set.call(this,o),this.requestUpdate(l,n,h,!0,o)},init(o){return o!==void 0&&this.C(l,void 0,h,o),o}}}if(e==="setter"){let{name:l}=t;return function(o){let n=this[l];i.call(this,o),this.requestUpdate(l,n,h,!0,o)}}throw Error("Unsupported decorator location: "+e)};function Ut(h){return(i,t)=>typeof t=="object"?ue(h,i,t):((e,r,s)=>{let l=r.hasOwnProperty(s);return r.constructor.createProperty(s,e),l?Object.getOwnPropertyDescriptor(r,s):void 0})(h,i,t)}function x(h){return Ut({...h,state:!0,attribute:!1})}var Ht={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},tt=h=>(...i)=>({_$litDirective$:h,values:i}),X=class{constructor(i){}get _$AU(){return this._$AM._$AU}_$AT(i,t,e){this._$Ct=i,this._$AM=t,this._$Ci=e}_$AS(i,t){return this.update(i,t)}update(i,t){return this.render(...t)}};var k=class extends X{constructor(i){if(super(i),this.it=a,i.type!==Ht.CHILD)throw Error(this.constructor.directiveName+"() can only be used in child bindings")}render(i){if(i===a||i==null)return this._t=void 0,this.it=i;if(i===v)return i;if(typeof i!="string")throw Error(this.constructor.directiveName+"() called with a non-string value");if(i===this.it)return this._t;this.it=i;let t=[i];return t.raw=t,this._t={_$litType$:this.constructor.resultType,strings:t,values:[]}}};k.directiveName="unsafeHTML",k.resultType=1;var xi=tt(k);var W=class extends k{};W.directiveName="unsafeSVG",W.resultType=2;var It=tt(W);var xt={happy:'<rect x="29" y="1" width="1" height="1" fill="#FFE066"/><rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="28" y="2" width="1" height="1" fill="#FFE066"/><rect x="30" y="2" width="1" height="1" fill="#FFE066"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="29" y="3" width="1" height="1" fill="#FFE066"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="3" y="15" width="1" height="1" fill="#FFE066"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="2" y="16" width="3" height="1" fill="#FFE066"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="3" y="17" width="1" height="1" fill="#FFE066"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="3" height="1" fill="#E8845A"/><rect x="11" y="17" width="1" height="1" fill="#2B2D42"/><rect x="12" y="17" width="8" height="1" fill="#E8845A"/><rect x="20" y="17" width="1" height="1" fill="#2B2D42"/><rect x="21" y="17" width="2" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="28" y="17" width="1" height="1" fill="#FFE066"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="1" height="1" fill="#2B2D42"/><rect x="11" y="18" width="1" height="1" fill="#E8845A"/><rect x="12" y="18" width="1" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="1" height="1" fill="#2B2D42"/><rect x="20" y="18" width="1" height="1" fill="#E8845A"/><rect x="21" y="18" width="1" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="27" y="18" width="3" height="1" fill="#FFE066"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="13" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="28" y="19" width="1" height="1" fill="#FFE066"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="2" height="1" fill="#F7A1A1"/><rect x="10" y="21" width="12" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#F7A1A1"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="4" height="1" fill="#E8845A"/><rect x="13" y="22" width="6" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="6" height="1" fill="#FF7A9A"/><rect x="19" y="23" width="2" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="5" height="1" fill="#E8845A"/><rect x="14" y="24" width="4" height="1" fill="#2B2D42"/><rect x="18" y="24" width="3" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',thirsty:'<rect x="29" y="2" width="1" height="1" fill="#3FA9F5"/><rect x="28" y="3" width="1" height="1" fill="#3FA9F5"/><rect x="30" y="3" width="1" height="1" fill="#3FA9F5"/><rect x="27" y="4" width="1" height="1" fill="#3FA9F5"/><rect x="31" y="4" width="1" height="1" fill="#3FA9F5"/><rect x="27" y="5" width="1" height="1" fill="#3FA9F5"/><rect x="31" y="5" width="1" height="1" fill="#3FA9F5"/><rect x="28" y="6" width="3" height="1" fill="#3FA9F5"/><rect x="9" y="8" width="5" height="1" fill="#C9C26A"/><rect x="14" y="8" width="4" height="1" fill="#2A8550"/><rect x="18" y="8" width="5" height="1" fill="#C9C26A"/><rect x="7" y="9" width="7" height="1" fill="#C9C26A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="18" y="9" width="7" height="1" fill="#C9C26A"/><rect x="5" y="10" width="4" height="1" fill="#C9C26A"/><rect x="9" y="10" width="2" height="1" fill="#9C9440"/><rect x="11" y="10" width="2" height="1" fill="#C9C26A"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="19" y="10" width="2" height="1" fill="#C9C26A"/><rect x="21" y="10" width="2" height="1" fill="#9C9440"/><rect x="23" y="10" width="4" height="1" fill="#C9C26A"/><rect x="4" y="11" width="3" height="1" fill="#C9C26A"/><rect x="7" y="11" width="2" height="1" fill="#9C9440"/><rect x="9" y="11" width="2" height="1" fill="#C9C26A"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="21" y="11" width="2" height="1" fill="#C9C26A"/><rect x="23" y="11" width="2" height="1" fill="#9C9440"/><rect x="25" y="11" width="3" height="1" fill="#C9C26A"/><rect x="4" y="12" width="3" height="1" fill="#9C9440"/><rect x="7" y="12" width="2" height="1" fill="#C9C26A"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="23" y="12" width="2" height="1" fill="#C9C26A"/><rect x="25" y="12" width="3" height="1" fill="#9C9440"/><rect x="3" y="13" width="3" height="1" fill="#C9C26A"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="26" y="13" width="3" height="1" fill="#C9C26A"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="25" y="16" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="1" height="1" fill="#C9653C"/><rect x="24" y="17" width="1" height="1" fill="#BDE6FF"/><rect x="25" y="17" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="3" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="3" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="1" height="1" fill="#C9653C"/><rect x="24" y="18" width="3" height="1" fill="#3FA9F5"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="25" y="19" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="4" height="1" fill="#E8845A"/><rect x="13" y="21" width="4" height="1" fill="#2B2D42"/><rect x="17" y="21" width="5" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="3" height="1" fill="#E8845A"/><rect x="12" y="22" width="6" height="1" fill="#2B2D42"/><rect x="18" y="22" width="4" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="4" height="1" fill="#FF7A9A"/><rect x="17" y="23" width="4" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="5" height="1" fill="#E8845A"/><rect x="14" y="24" width="11" height="1" fill="#FF7A9A"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="5" height="1" fill="#FF7A9A"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="23" y="26" width="3" height="1" fill="#E0567A"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',too_hot:'<rect x="25" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="28" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="31" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="27" y="1" width="3" height="1" fill="#FFC83D"/><rect x="25" y="2" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="2" width="5" height="1" fill="#FFC83D"/><rect x="31" y="2" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="3" width="5" height="1" fill="#FFC83D"/><rect x="25" y="4" width="1" height="1" fill="#FF9F1C"/><rect x="27" y="4" width="3" height="1" fill="#FFC83D"/><rect x="31" y="4" width="1" height="1" fill="#FF9F1C"/><rect x="28" y="5" width="1" height="1" fill="#FF9F1C"/><rect x="9" y="8" width="5" height="1" fill="#5FD28A"/><rect x="14" y="8" width="4" height="1" fill="#2A8550"/><rect x="18" y="8" width="5" height="1" fill="#5FD28A"/><rect x="7" y="9" width="7" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="18" y="9" width="7" height="1" fill="#5FD28A"/><rect x="5" y="10" width="4" height="1" fill="#5FD28A"/><rect x="9" y="10" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="10" width="2" height="1" fill="#5FD28A"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="19" y="10" width="2" height="1" fill="#5FD28A"/><rect x="21" y="10" width="2" height="1" fill="#2F9E5F"/><rect x="23" y="10" width="4" height="1" fill="#5FD28A"/><rect x="4" y="11" width="3" height="1" fill="#5FD28A"/><rect x="7" y="11" width="2" height="1" fill="#2F9E5F"/><rect x="9" y="11" width="2" height="1" fill="#5FD28A"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="21" y="11" width="2" height="1" fill="#5FD28A"/><rect x="23" y="11" width="2" height="1" fill="#2F9E5F"/><rect x="25" y="11" width="3" height="1" fill="#5FD28A"/><rect x="4" y="12" width="3" height="1" fill="#2F9E5F"/><rect x="7" y="12" width="2" height="1" fill="#5FD28A"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="23" y="12" width="2" height="1" fill="#5FD28A"/><rect x="25" y="12" width="3" height="1" fill="#2F9E5F"/><rect x="3" y="13" width="3" height="1" fill="#5FD28A"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="26" y="13" width="3" height="1" fill="#5FD28A"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="25" y="16" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="1" height="1" fill="#C9653C"/><rect x="24" y="17" width="1" height="1" fill="#BDE6FF"/><rect x="25" y="17" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="3" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="3" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="1" height="1" fill="#C9653C"/><rect x="24" y="18" width="3" height="1" fill="#3FA9F5"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="25" y="19" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="6" height="1" fill="#E8845A"/><rect x="15" y="22" width="2" height="1" fill="#2B2D42"/><rect x="17" y="22" width="5" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="1" height="1" fill="#2B2D42"/><rect x="15" y="23" width="2" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="6" height="1" fill="#E8845A"/><rect x="15" y="24" width="2" height="1" fill="#2B2D42"/><rect x="17" y="24" width="4" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',too_cold:'<rect x="27" y="1" width="1" height="1" fill="#9ED8FF"/><rect x="24" y="2" width="5" height="1" fill="#9ED8FF"/><rect x="5" y="3" width="3" height="1" fill="#9ED8FF"/><rect x="22" y="3" width="6" height="1" fill="#9ED8FF"/><rect x="4" y="4" width="6" height="1" fill="#9ED8FF"/><rect x="20" y="4" width="7" height="1" fill="#9ED8FF"/><rect x="27" y="4" width="1" height="1" fill="#5BB8F0"/><rect x="4" y="5" width="1" height="1" fill="#5BB8F0"/><rect x="5" y="5" width="7" height="1" fill="#9ED8FF"/><rect x="19" y="5" width="7" height="1" fill="#9ED8FF"/><rect x="26" y="5" width="1" height="1" fill="#5BB8F0"/><rect x="5" y="6" width="1" height="1" fill="#5BB8F0"/><rect x="6" y="6" width="7" height="1" fill="#9ED8FF"/><rect x="17" y="6" width="7" height="1" fill="#9ED8FF"/><rect x="24" y="6" width="2" height="1" fill="#5BB8F0"/><rect x="6" y="7" width="2" height="1" fill="#5BB8F0"/><rect x="8" y="7" width="6" height="1" fill="#9ED8FF"/><rect x="17" y="7" width="4" height="1" fill="#9ED8FF"/><rect x="21" y="7" width="3" height="1" fill="#5BB8F0"/><rect x="8" y="8" width="3" height="1" fill="#5BB8F0"/><rect x="11" y="8" width="4" height="1" fill="#9ED8FF"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#9ED8FF"/><rect x="19" y="8" width="2" height="1" fill="#5BB8F0"/><rect x="11" y="9" width="2" height="1" fill="#5BB8F0"/><rect x="13" y="9" width="2" height="1" fill="#9ED8FF"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="2" y="13" width="1" height="1" fill="#9ED8FF"/><rect x="6" y="13" width="20" height="1" fill="#5BB8F0"/><rect x="1" y="14" width="3" height="1" fill="#9ED8FF"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="2" y="15" width="1" height="1" fill="#9ED8FF"/><rect x="5" y="15" width="6" height="1" fill="#B9542E"/><rect x="11" y="15" width="1" height="1" fill="#2B2D42"/><rect x="12" y="15" width="8" height="1" fill="#B9542E"/><rect x="20" y="15" width="1" height="1" fill="#2B2D42"/><rect x="21" y="15" width="6" height="1" fill="#B9542E"/><rect x="29" y="15" width="1" height="1" fill="#9ED8FF"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="2" height="1" fill="#E8845A"/><rect x="10" y="16" width="1" height="1" fill="#2B2D42"/><rect x="11" y="16" width="10" height="1" fill="#E8845A"/><rect x="21" y="16" width="1" height="1" fill="#2B2D42"/><rect x="22" y="16" width="1" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="28" y="16" width="3" height="1" fill="#9ED8FF"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="29" y="17" width="1" height="1" fill="#9ED8FF"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="3" height="1" fill="#E8845A"/><rect x="11" y="18" width="2" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="2" height="1" fill="#2B2D42"/><rect x="21" y="18" width="2" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="5" height="1" fill="#E8845A"/><rect x="14" y="22" width="1" height="1" fill="#2B2D42"/><rect x="15" y="22" width="1" height="1" fill="#E8845A"/><rect x="16" y="22" width="1" height="1" fill="#2B2D42"/><rect x="17" y="22" width="1" height="1" fill="#E8845A"/><rect x="18" y="22" width="1" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="1" height="1" fill="#2B2D42"/><rect x="14" y="23" width="1" height="1" fill="#E8845A"/><rect x="15" y="23" width="1" height="1" fill="#2B2D42"/><rect x="16" y="23" width="1" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="8" y="24" width="16" height="1" fill="#5BB8F0"/><rect x="9" y="25" width="14" height="1" fill="#9ED8FF"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#9ED8FF"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#9ED8FF"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="21" y="28" width="1" height="1" fill="#9ED8FF"/>',too_wet:'<rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="27" y="5" width="1" height="1" fill="#FF9F1C"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="25" y="6" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="6" width="1" height="1" fill="#FFC83D"/><rect x="27" y="6" width="1" height="1" fill="#FF9F1C"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="26" y="7" width="1" height="1" fill="#FFC83D"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="26" y="8" width="1" height="1" fill="#FFC83D"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="26" y="9" width="1" height="1" fill="#FFC83D"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="26" y="10" width="1" height="1" fill="#FFC83D"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="26" y="11" width="1" height="1" fill="#FFC83D"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="26" y="12" width="1" height="1" fill="#FFC83D"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="3" height="1" fill="#E8845A"/><rect x="11" y="17" width="1" height="1" fill="#2B2D42"/><rect x="12" y="17" width="8" height="1" fill="#E8845A"/><rect x="20" y="17" width="1" height="1" fill="#2B2D42"/><rect x="21" y="17" width="2" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="1" height="1" fill="#2B2D42"/><rect x="11" y="18" width="1" height="1" fill="#E8845A"/><rect x="12" y="18" width="1" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="1" height="1" fill="#2B2D42"/><rect x="20" y="18" width="1" height="1" fill="#E8845A"/><rect x="21" y="18" width="1" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="1" height="1" fill="#2B2D42"/><rect x="12" y="19" width="8" height="1" fill="#E8845A"/><rect x="20" y="19" width="1" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="4" y="20" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="4" y="21" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="6" height="1" fill="#E8845A"/><rect x="15" y="22" width="2" height="1" fill="#2B2D42"/><rect x="17" y="22" width="5" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="27" y="22" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="1" height="1" fill="#2B2D42"/><rect x="15" y="23" width="2" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="27" y="23" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="24" width="6" height="1" fill="#E8845A"/><rect x="15" y="24" width="2" height="1" fill="#2B2D42"/><rect x="17" y="24" width="4" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="3" y="25" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="3" y="26" width="1" height="1" fill="#3FA9F5"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="4" y="29" width="24" height="1" fill="#3FA9F5"/><rect x="2" y="30" width="28" height="1" fill="#BDE6FF"/>',sensor_issue:'<rect x="28" y="1" width="3" height="1" fill="#8A8F98"/><rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="27" y="2" width="1" height="1" fill="#8A8F98"/><rect x="31" y="2" width="1" height="1" fill="#8A8F98"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="31" y="3" width="1" height="1" fill="#8A8F98"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="30" y="4" width="1" height="1" fill="#8A8F98"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="29" y="5" width="1" height="1" fill="#8A8F98"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="29" y="7" width="1" height="1" fill="#8A8F98"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="2" height="1" fill="#E8845A"/><rect x="10" y="17" width="1" height="1" fill="#2B2D42"/><rect x="11" y="17" width="1" height="1" fill="#E8845A"/><rect x="12" y="17" width="1" height="1" fill="#2B2D42"/><rect x="13" y="17" width="6" height="1" fill="#E8845A"/><rect x="19" y="17" width="1" height="1" fill="#2B2D42"/><rect x="20" y="17" width="1" height="1" fill="#E8845A"/><rect x="21" y="17" width="1" height="1" fill="#2B2D42"/><rect x="22" y="17" width="1" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="3" height="1" fill="#E8845A"/><rect x="11" y="18" width="1" height="1" fill="#2B2D42"/><rect x="12" y="18" width="8" height="1" fill="#E8845A"/><rect x="20" y="18" width="1" height="1" fill="#2B2D42"/><rect x="21" y="18" width="2" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="1" height="1" fill="#E8845A"/><rect x="10" y="19" width="1" height="1" fill="#2B2D42"/><rect x="11" y="19" width="1" height="1" fill="#E8845A"/><rect x="12" y="19" width="1" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="1" height="1" fill="#2B2D42"/><rect x="20" y="19" width="1" height="1" fill="#E8845A"/><rect x="21" y="19" width="1" height="1" fill="#2B2D42"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="13" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="6" height="1" fill="#2B2D42"/><rect x="19" y="23" width="2" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="12" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="25" y="26" width="2" height="1" fill="#5C616B"/><rect x="27" y="26" width="2" height="1" fill="#8A8F98"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="24" y="27" width="3" height="1" fill="#5C616B"/><rect x="27" y="27" width="2" height="1" fill="#8A8F98"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="23" y="28" width="1" height="1" fill="#5C616B"/><rect x="20" y="29" width="3" height="1" fill="#5C616B"/>',no_sensors:'<rect x="24" y="2" width="1" height="1" fill="#5FD28A"/><rect x="25" y="2" width="4" height="1" fill="#B7A6FF"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="5" height="1" fill="#5FD28A"/><rect x="27" y="3" width="1" height="1" fill="#B7A6FF"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="6" height="1" fill="#5FD28A"/><rect x="26" y="4" width="1" height="1" fill="#B7A6FF"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="6" height="1" fill="#5FD28A"/><rect x="25" y="5" width="4" height="1" fill="#B7A6FF"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="28" y="8" width="3" height="1" fill="#B7A6FF"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="29" y="9" width="1" height="1" fill="#B7A6FF"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="28" y="10" width="3" height="1" fill="#B7A6FF"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="15" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="1" height="1" fill="#E8845A"/><rect x="10" y="19" width="3" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="3" height="1" fill="#2B2D42"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="4" height="1" fill="#E8845A"/><rect x="13" y="22" width="1" height="1" fill="#2B2D42"/><rect x="14" y="22" width="4" height="1" fill="#E8845A"/><rect x="18" y="22" width="1" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="4" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="12" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>'};function q(h){if(h===void 0||isNaN(h))return"";let i=Math.abs(h)>=100?0:1;return new Intl.NumberFormat(void 0,{maximumFractionDigits:i}).format(h)}function et(h,i){return i?i==="%"?`${h}%`:`${h} ${i}`:h}function Wt(h,i,t){if(!i.includes("temperature")||t!=="\xB0F")return h;let e=r=>r===void 0?void 0:r*9/5+32;return{min:e(h.min),max:e(h.max)}}function E(h,i=""){return d`<svg
+var pe=Object.defineProperty;var ge=Object.getOwnPropertyDescriptor;var x=(n,i,t,e)=>{for(var r=e>1?void 0:e?ge(i,t):i,s=n.length-1,o;s>=0;s--)(o=n[s])&&(r=(e?o(i,t,r):o(r))||r);return e&&r&&pe(i,t,r),r};var Q=globalThis,X=Q.ShadowRoot&&(Q.ShadyCSS===void 0||Q.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,gt=Symbol(),Bt=new WeakMap,H=class{constructor(i,t,e){if(this._$cssResult$=!0,e!==gt)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=i,this.t=t}get styleSheet(){let i=this.o,t=this.t;if(X&&i===void 0){let e=t!==void 0&&t.length===1;e&&(i=Bt.get(t)),i===void 0&&((this.o=i=new CSSStyleSheet).replaceSync(this.cssText),e&&Bt.set(t,i))}return i}toString(){return this.cssText}},Tt=n=>new H(typeof n=="string"?n:n+"",void 0,gt),U=(n,...i)=>{let t=n.length===1?n[0]:i.reduce((e,r,s)=>e+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(r)+n[s+1],n[0]);return new H(t,n,gt)},zt=(n,i)=>{if(X)n.adoptedStyleSheets=i.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(let t of i){let e=document.createElement("style"),r=Q.litNonce;r!==void 0&&e.setAttribute("nonce",r),e.textContent=t.cssText,n.appendChild(e)}},ft=X?n=>n:n=>n instanceof CSSStyleSheet?(i=>{let t="";for(let e of i.cssRules)t+=e.cssText;return Tt(t)})(n):n;var{is:fe,defineProperty:me,getOwnPropertyDescriptor:ue,getOwnPropertyNames:ye,getOwnPropertySymbols:xe,getPrototypeOf:we}=Object,tt=globalThis,Nt=tt.trustedTypes,_e=Nt?Nt.emptyScript:"",be=tt.reactiveElementPolyfillSupport,W=(n,i)=>n,I={toAttribute(n,i){switch(i){case Boolean:n=n?_e:null;break;case Object:case Array:n=n==null?n:JSON.stringify(n)}return n},fromAttribute(n,i){let t=n;switch(i){case Boolean:t=n!==null;break;case Number:t=n===null?null:Number(n);break;case Object:case Array:try{t=JSON.parse(n)}catch{t=null}}return t}},et=(n,i)=>!fe(n,i),Mt={attribute:!0,type:String,converter:I,reflect:!1,useDefault:!1,hasChanged:et};Symbol.metadata??=Symbol("metadata"),tt.litPropertyMetadata??=new WeakMap;var E=class extends HTMLElement{static addInitializer(i){this._$Ei(),(this.l??=[]).push(i)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(i,t=Mt){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(i)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(i,t),!t.noAccessor){let e=Symbol(),r=this.getPropertyDescriptor(i,e,t);r!==void 0&&me(this.prototype,i,r)}}static getPropertyDescriptor(i,t,e){let{get:r,set:s}=ue(this.prototype,i)??{get(){return this[t]},set(o){this[t]=o}};return{get:r,set(o){let a=r?.call(this);s?.call(this,o),this.requestUpdate(i,a,e)},configurable:!0,enumerable:!0}}static getPropertyOptions(i){return this.elementProperties.get(i)??Mt}static _$Ei(){if(this.hasOwnProperty(W("elementProperties")))return;let i=we(this);i.finalize(),i.l!==void 0&&(this.l=[...i.l]),this.elementProperties=new Map(i.elementProperties)}static finalize(){if(this.hasOwnProperty(W("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(W("properties"))){let t=this.properties,e=[...ye(t),...xe(t)];for(let r of e)this.createProperty(r,t[r])}let i=this[Symbol.metadata];if(i!==null){let t=litPropertyMetadata.get(i);if(t!==void 0)for(let[e,r]of t)this.elementProperties.set(e,r)}this._$Eh=new Map;for(let[t,e]of this.elementProperties){let r=this._$Eu(t,e);r!==void 0&&this._$Eh.set(r,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(i){let t=[];if(Array.isArray(i)){let e=new Set(i.flat(1/0).reverse());for(let r of e)t.unshift(ft(r))}else i!==void 0&&t.push(ft(i));return t}static _$Eu(i,t){let e=t.attribute;return e===!1?void 0:typeof e=="string"?e:typeof i=="string"?i.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(i=>this.enableUpdating=i),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(i=>i(this))}addController(i){(this._$EO??=new Set).add(i),this.renderRoot!==void 0&&this.isConnected&&i.hostConnected?.()}removeController(i){this._$EO?.delete(i)}_$E_(){let i=new Map,t=this.constructor.elementProperties;for(let e of t.keys())this.hasOwnProperty(e)&&(i.set(e,this[e]),delete this[e]);i.size>0&&(this._$Ep=i)}createRenderRoot(){let i=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return zt(i,this.constructor.elementStyles),i}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(i=>i.hostConnected?.())}enableUpdating(i){}disconnectedCallback(){this._$EO?.forEach(i=>i.hostDisconnected?.())}attributeChangedCallback(i,t,e){this._$AK(i,e)}_$ET(i,t){let e=this.constructor.elementProperties.get(i),r=this.constructor._$Eu(i,e);if(r!==void 0&&e.reflect===!0){let s=(e.converter?.toAttribute!==void 0?e.converter:I).toAttribute(t,e.type);this._$Em=i,s==null?this.removeAttribute(r):this.setAttribute(r,s),this._$Em=null}}_$AK(i,t){let e=this.constructor,r=e._$Eh.get(i);if(r!==void 0&&this._$Em!==r){let s=e.getPropertyOptions(r),o=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:I;this._$Em=r;let a=o.fromAttribute(t,s.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(i,t,e,r=!1,s){if(i!==void 0){let o=this.constructor;if(r===!1&&(s=this[i]),e??=o.getPropertyOptions(i),!((e.hasChanged??et)(s,t)||e.useDefault&&e.reflect&&s===this._$Ej?.get(i)&&!this.hasAttribute(o._$Eu(i,e))))return;this.C(i,t,e)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(i,t,{useDefault:e,reflect:r,wrapped:s},o){e&&!(this._$Ej??=new Map).has(i)&&(this._$Ej.set(i,o??t??this[i]),s!==!0||o!==void 0)||(this._$AL.has(i)||(this.hasUpdated||e||(t=void 0),this._$AL.set(i,t)),r===!0&&this._$Em!==i&&(this._$Eq??=new Set).add(i))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}let i=this.scheduleUpdate();return i!=null&&await i,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[r,s]of this._$Ep)this[r]=s;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[r,s]of e){let{wrapped:o}=s,a=this[r];o!==!0||this._$AL.has(r)||a===void 0||this.C(r,void 0,s,a)}}let i=!1,t=this._$AL;try{i=this.shouldUpdate(t),i?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(e){throw i=!1,this._$EM(),e}i&&this._$AE(t)}willUpdate(i){}_$AE(i){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(i)),this.updated(i)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(i){return!0}update(i){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(i){}firstUpdated(i){}};E.elementStyles=[],E.shadowRootOptions={mode:"open"},E[W("elementProperties")]=new Map,E[W("finalized")]=new Map,be?.({ReactiveElement:E}),(tt.reactiveElementVersions??=[]).push("2.1.2");var bt=globalThis,Ot=n=>n,it=bt.trustedTypes,Lt=it?it.createPolicy("lit-html",{createHTML:n=>n}):void 0,qt="$lit$",P=`lit$${Math.random().toFixed(9).slice(2)}$`,Gt="?"+P,ve=`<${Gt}>`,T=document,q=()=>T.createComment(""),G=n=>n===null||typeof n!="object"&&typeof n!="function",vt=Array.isArray,Ae=n=>vt(n)||typeof n?.[Symbol.iterator]=="function",mt=`[ 	
+\f\r]`,j=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Ht=/-->/g,Ut=/>/g,R=RegExp(`>|${mt}(?:([^\\s"'>=/]+)(${mt}*=${mt}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),Wt=/'/g,It=/"/g,Vt=/^(?:script|style|textarea|title)$/i,At=n=>(i,...t)=>({_$litType$:n,strings:i,values:t}),l=At(1),Ie=At(2),je=At(3),C=Symbol.for("lit-noChange"),d=Symbol.for("lit-nothing"),jt=new WeakMap,B=T.createTreeWalker(T,129);function Yt(n,i){if(!vt(n)||!n.hasOwnProperty("raw"))throw Error("invalid template strings array");return Lt!==void 0?Lt.createHTML(i):i}var $e=(n,i)=>{let t=n.length-1,e=[],r,s=i===2?"<svg>":i===3?"<math>":"",o=j;for(let a=0;a<t;a++){let h=n[a],c,f,g=-1,m=0;for(;m<h.length&&(o.lastIndex=m,f=o.exec(h),f!==null);)m=o.lastIndex,o===j?f[1]==="!--"?o=Ht:f[1]!==void 0?o=Ut:f[2]!==void 0?(Vt.test(f[2])&&(r=RegExp("</"+f[2],"g")),o=R):f[3]!==void 0&&(o=R):o===R?f[0]===">"?(o=r??j,g=-1):f[1]===void 0?g=-2:(g=o.lastIndex-f[2].length,c=f[1],o=f[3]===void 0?R:f[3]==='"'?It:Wt):o===It||o===Wt?o=R:o===Ht||o===Ut?o=j:(o=R,r=void 0);let p=o===R&&n[a+1].startsWith("/>")?" ":"";s+=o===j?h+ve:g>=0?(e.push(c),h.slice(0,g)+qt+h.slice(g)+P+p):h+P+(g===-2?a:p)}return[Yt(n,s+(n[t]||"<?>")+(i===2?"</svg>":i===3?"</math>":"")),e]},V=class n{constructor({strings:i,_$litType$:t},e){let r;this.parts=[];let s=0,o=0,a=i.length-1,h=this.parts,[c,f]=$e(i,t);if(this.el=n.createElement(c,e),B.currentNode=this.el.content,t===2||t===3){let g=this.el.content.firstChild;g.replaceWith(...g.childNodes)}for(;(r=B.nextNode())!==null&&h.length<a;){if(r.nodeType===1){if(r.hasAttributes())for(let g of r.getAttributeNames())if(g.endsWith(qt)){let m=f[o++],p=r.getAttribute(g).split(P),y=/([.?@])?(.*)/.exec(m);h.push({type:1,index:s,name:y[2],strings:p,ctor:y[1]==="."?yt:y[1]==="?"?xt:y[1]==="@"?wt:L}),r.removeAttribute(g)}else g.startsWith(P)&&(h.push({type:6,index:s}),r.removeAttribute(g));if(Vt.test(r.tagName)){let g=r.textContent.split(P),m=g.length-1;if(m>0){r.textContent=it?it.emptyScript:"";for(let p=0;p<m;p++)r.append(g[p],q()),B.nextNode(),h.push({type:2,index:++s});r.append(g[m],q())}}}else if(r.nodeType===8)if(r.data===Gt)h.push({type:2,index:s});else{let g=-1;for(;(g=r.data.indexOf(P,g+1))!==-1;)h.push({type:7,index:s}),g+=P.length-1}s++}}static createElement(i,t){let e=T.createElement("template");return e.innerHTML=i,e}};function O(n,i,t=n,e){if(i===C)return i;let r=e!==void 0?t._$Co?.[e]:t._$Cl,s=G(i)?void 0:i._$litDirective$;return r?.constructor!==s&&(r?._$AO?.(!1),s===void 0?r=void 0:(r=new s(n),r._$AT(n,t,e)),e!==void 0?(t._$Co??=[])[e]=r:t._$Cl=r),r!==void 0&&(i=O(n,r._$AS(n,i.values),r,e)),i}var ut=class{constructor(i,t){this._$AV=[],this._$AN=void 0,this._$AD=i,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(i){let{el:{content:t},parts:e}=this._$AD,r=(i?.creationScope??T).importNode(t,!0);B.currentNode=r;let s=B.nextNode(),o=0,a=0,h=e[0];for(;h!==void 0;){if(o===h.index){let c;h.type===2?c=new Y(s,s.nextSibling,this,i):h.type===1?c=new h.ctor(s,h.name,h.strings,this,i):h.type===6&&(c=new _t(s,this,i)),this._$AV.push(c),h=e[++a]}o!==h?.index&&(s=B.nextNode(),o++)}return B.currentNode=T,r}p(i){let t=0;for(let e of this._$AV)e!==void 0&&(e.strings!==void 0?(e._$AI(i,e,t),t+=e.strings.length-2):e._$AI(i[t])),t++}},Y=class n{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(i,t,e,r){this.type=2,this._$AH=d,this._$AN=void 0,this._$AA=i,this._$AB=t,this._$AM=e,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let i=this._$AA.parentNode,t=this._$AM;return t!==void 0&&i?.nodeType===11&&(i=t.parentNode),i}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(i,t=this){i=O(this,i,t),G(i)?i===d||i==null||i===""?(this._$AH!==d&&this._$AR(),this._$AH=d):i!==this._$AH&&i!==C&&this._(i):i._$litType$!==void 0?this.$(i):i.nodeType!==void 0?this.T(i):Ae(i)?this.k(i):this._(i)}O(i){return this._$AA.parentNode.insertBefore(i,this._$AB)}T(i){this._$AH!==i&&(this._$AR(),this._$AH=this.O(i))}_(i){this._$AH!==d&&G(this._$AH)?this._$AA.nextSibling.data=i:this.T(T.createTextNode(i)),this._$AH=i}$(i){let{values:t,_$litType$:e}=i,r=typeof e=="number"?this._$AC(i):(e.el===void 0&&(e.el=V.createElement(Yt(e.h,e.h[0]),this.options)),e);if(this._$AH?._$AD===r)this._$AH.p(t);else{let s=new ut(r,this),o=s.u(this.options);s.p(t),this.T(o),this._$AH=s}}_$AC(i){let t=jt.get(i.strings);return t===void 0&&jt.set(i.strings,t=new V(i)),t}k(i){vt(this._$AH)||(this._$AH=[],this._$AR());let t=this._$AH,e,r=0;for(let s of i)r===t.length?t.push(e=new n(this.O(q()),this.O(q()),this,this.options)):e=t[r],e._$AI(s),r++;r<t.length&&(this._$AR(e&&e._$AB.nextSibling,r),t.length=r)}_$AR(i=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);i!==this._$AB;){let e=Ot(i).nextSibling;Ot(i).remove(),i=e}}setConnected(i){this._$AM===void 0&&(this._$Cv=i,this._$AP?.(i))}},L=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(i,t,e,r,s){this.type=1,this._$AH=d,this._$AN=void 0,this.element=i,this.name=t,this._$AM=r,this.options=s,e.length>2||e[0]!==""||e[1]!==""?(this._$AH=Array(e.length-1).fill(new String),this.strings=e):this._$AH=d}_$AI(i,t=this,e,r){let s=this.strings,o=!1;if(s===void 0)i=O(this,i,t,0),o=!G(i)||i!==this._$AH&&i!==C,o&&(this._$AH=i);else{let a=i,h,c;for(i=s[0],h=0;h<s.length-1;h++)c=O(this,a[e+h],t,h),c===C&&(c=this._$AH[h]),o||=!G(c)||c!==this._$AH[h],c===d?i=d:i!==d&&(i+=(c??"")+s[h+1]),this._$AH[h]=c}o&&!r&&this.j(i)}j(i){i===d?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,i??"")}},yt=class extends L{constructor(){super(...arguments),this.type=3}j(i){this.element[this.name]=i===d?void 0:i}},xt=class extends L{constructor(){super(...arguments),this.type=4}j(i){this.element.toggleAttribute(this.name,!!i&&i!==d)}},wt=class extends L{constructor(i,t,e,r,s){super(i,t,e,r,s),this.type=5}_$AI(i,t=this){if((i=O(this,i,t,0)??d)===C)return;let e=this._$AH,r=i===d&&e!==d||i.capture!==e.capture||i.once!==e.once||i.passive!==e.passive,s=i!==d&&(e===d||r);r&&this.element.removeEventListener(this.name,this,e),s&&this.element.addEventListener(this.name,this,i),this._$AH=i}handleEvent(i){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,i):this._$AH.handleEvent(i)}},_t=class{constructor(i,t,e){this.element=i,this.type=6,this._$AN=void 0,this._$AM=t,this.options=e}get _$AU(){return this._$AM._$AU}_$AI(i){O(this,i)}};var Fe=bt.litHtmlPolyfillSupport;Fe?.(V,Y),(bt.litHtmlVersions??=[]).push("3.3.3");var Kt=(n,i,t)=>{let e=t?.renderBefore??i,r=e._$litPart$;if(r===void 0){let s=t?.renderBefore??null;e._$litPart$=r=new Y(i.insertBefore(q(),s),s,void 0,t??{})}return r._$AI(n),r};var $t=globalThis,F=class extends E{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let i=super.createRenderRoot();return this.renderOptions.renderBefore??=i.firstChild,i}update(i){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(i),this._$Do=Kt(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return C}};F._$litElement$=!0,F.finalized=!0,$t.litElementHydrateSupport?.({LitElement:F});var Ee=$t.litElementPolyfillSupport;Ee?.({LitElement:F});($t.litElementVersions??=[]).push("4.2.2");var rt=n=>(i,t)=>{t!==void 0?t.addInitializer(()=>{customElements.define(n,i)}):customElements.define(n,i)};var Ce={attribute:!0,type:String,converter:I,reflect:!1,hasChanged:et},De=(n=Ce,i,t)=>{let{kind:e,metadata:r}=t,s=globalThis.litPropertyMetadata.get(r);if(s===void 0&&globalThis.litPropertyMetadata.set(r,s=new Map),e==="setter"&&((n=Object.create(n)).wrapped=!0),s.set(t.name,n),e==="accessor"){let{name:o}=t;return{set(a){let h=i.get.call(this);i.set.call(this,a),this.requestUpdate(o,h,n,!0,a)},init(a){return a!==void 0&&this.C(o,void 0,n,a),a}}}if(e==="setter"){let{name:o}=t;return function(a){let h=this[o];i.call(this,a),this.requestUpdate(o,h,n,!0,a)}}throw Error("Unsupported decorator location: "+e)};function Jt(n){return(i,t)=>typeof t=="object"?De(n,i,t):((e,r,s)=>{let o=r.hasOwnProperty(s);return r.constructor.createProperty(s,e),o?Object.getOwnPropertyDescriptor(r,s):void 0})(n,i,t)}function _(n){return Jt({...n,state:!0,attribute:!1})}var Zt={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},ot=n=>(...i)=>({_$litDirective$:n,values:i}),nt=class{constructor(i){}get _$AU(){return this._$AM._$AU}_$AT(i,t,e){this._$Ct=i,this._$AM=t,this._$Ci=e}_$AS(i,t){return this.update(i,t)}update(i,t){return this.render(...t)}};var z=class extends nt{constructor(i){if(super(i),this.it=d,i.type!==Zt.CHILD)throw Error(this.constructor.directiveName+"() can only be used in child bindings")}render(i){if(i===d||i==null)return this._t=void 0,this.it=i;if(i===C)return i;if(typeof i!="string")throw Error(this.constructor.directiveName+"() called with a non-string value");if(i===this.it)return this._t;this.it=i;let t=[i];return t.raw=t,this._t={_$litType$:this.constructor.resultType,strings:t,values:[]}}};z.directiveName="unsafeHTML",z.resultType=1;var Bi=ot(z);var K=class extends z{};K.directiveName="unsafeSVG",K.resultType=2;var Qt=ot(K);var Ft={happy:'<rect x="29" y="1" width="1" height="1" fill="#FFE066"/><rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="28" y="2" width="1" height="1" fill="#FFE066"/><rect x="30" y="2" width="1" height="1" fill="#FFE066"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="29" y="3" width="1" height="1" fill="#FFE066"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="3" y="15" width="1" height="1" fill="#FFE066"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="2" y="16" width="3" height="1" fill="#FFE066"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="3" y="17" width="1" height="1" fill="#FFE066"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="3" height="1" fill="#E8845A"/><rect x="11" y="17" width="1" height="1" fill="#2B2D42"/><rect x="12" y="17" width="8" height="1" fill="#E8845A"/><rect x="20" y="17" width="1" height="1" fill="#2B2D42"/><rect x="21" y="17" width="2" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="28" y="17" width="1" height="1" fill="#FFE066"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="1" height="1" fill="#2B2D42"/><rect x="11" y="18" width="1" height="1" fill="#E8845A"/><rect x="12" y="18" width="1" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="1" height="1" fill="#2B2D42"/><rect x="20" y="18" width="1" height="1" fill="#E8845A"/><rect x="21" y="18" width="1" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="27" y="18" width="3" height="1" fill="#FFE066"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="13" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="28" y="19" width="1" height="1" fill="#FFE066"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="2" height="1" fill="#F7A1A1"/><rect x="10" y="21" width="12" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#F7A1A1"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="4" height="1" fill="#E8845A"/><rect x="13" y="22" width="6" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="6" height="1" fill="#FF7A9A"/><rect x="19" y="23" width="2" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="5" height="1" fill="#E8845A"/><rect x="14" y="24" width="4" height="1" fill="#2B2D42"/><rect x="18" y="24" width="3" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',thirsty:'<rect x="29" y="2" width="1" height="1" fill="#3FA9F5"/><rect x="28" y="3" width="1" height="1" fill="#3FA9F5"/><rect x="30" y="3" width="1" height="1" fill="#3FA9F5"/><rect x="27" y="4" width="1" height="1" fill="#3FA9F5"/><rect x="31" y="4" width="1" height="1" fill="#3FA9F5"/><rect x="27" y="5" width="1" height="1" fill="#3FA9F5"/><rect x="31" y="5" width="1" height="1" fill="#3FA9F5"/><rect x="28" y="6" width="3" height="1" fill="#3FA9F5"/><rect x="9" y="8" width="5" height="1" fill="#C9C26A"/><rect x="14" y="8" width="4" height="1" fill="#2A8550"/><rect x="18" y="8" width="5" height="1" fill="#C9C26A"/><rect x="7" y="9" width="7" height="1" fill="#C9C26A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="18" y="9" width="7" height="1" fill="#C9C26A"/><rect x="5" y="10" width="4" height="1" fill="#C9C26A"/><rect x="9" y="10" width="2" height="1" fill="#9C9440"/><rect x="11" y="10" width="2" height="1" fill="#C9C26A"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="19" y="10" width="2" height="1" fill="#C9C26A"/><rect x="21" y="10" width="2" height="1" fill="#9C9440"/><rect x="23" y="10" width="4" height="1" fill="#C9C26A"/><rect x="4" y="11" width="3" height="1" fill="#C9C26A"/><rect x="7" y="11" width="2" height="1" fill="#9C9440"/><rect x="9" y="11" width="2" height="1" fill="#C9C26A"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="21" y="11" width="2" height="1" fill="#C9C26A"/><rect x="23" y="11" width="2" height="1" fill="#9C9440"/><rect x="25" y="11" width="3" height="1" fill="#C9C26A"/><rect x="4" y="12" width="3" height="1" fill="#9C9440"/><rect x="7" y="12" width="2" height="1" fill="#C9C26A"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="23" y="12" width="2" height="1" fill="#C9C26A"/><rect x="25" y="12" width="3" height="1" fill="#9C9440"/><rect x="3" y="13" width="3" height="1" fill="#C9C26A"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="26" y="13" width="3" height="1" fill="#C9C26A"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="25" y="16" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="1" height="1" fill="#C9653C"/><rect x="24" y="17" width="1" height="1" fill="#BDE6FF"/><rect x="25" y="17" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="3" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="3" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="1" height="1" fill="#C9653C"/><rect x="24" y="18" width="3" height="1" fill="#3FA9F5"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="25" y="19" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="4" height="1" fill="#E8845A"/><rect x="13" y="21" width="4" height="1" fill="#2B2D42"/><rect x="17" y="21" width="5" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="3" height="1" fill="#E8845A"/><rect x="12" y="22" width="6" height="1" fill="#2B2D42"/><rect x="18" y="22" width="4" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="4" height="1" fill="#FF7A9A"/><rect x="17" y="23" width="4" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="5" height="1" fill="#E8845A"/><rect x="14" y="24" width="11" height="1" fill="#FF7A9A"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="5" height="1" fill="#FF7A9A"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="23" y="26" width="3" height="1" fill="#E0567A"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',too_hot:'<rect x="25" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="28" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="31" y="0" width="1" height="1" fill="#FF9F1C"/><rect x="27" y="1" width="3" height="1" fill="#FFC83D"/><rect x="25" y="2" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="2" width="5" height="1" fill="#FFC83D"/><rect x="31" y="2" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="3" width="5" height="1" fill="#FFC83D"/><rect x="25" y="4" width="1" height="1" fill="#FF9F1C"/><rect x="27" y="4" width="3" height="1" fill="#FFC83D"/><rect x="31" y="4" width="1" height="1" fill="#FF9F1C"/><rect x="28" y="5" width="1" height="1" fill="#FF9F1C"/><rect x="9" y="8" width="5" height="1" fill="#5FD28A"/><rect x="14" y="8" width="4" height="1" fill="#2A8550"/><rect x="18" y="8" width="5" height="1" fill="#5FD28A"/><rect x="7" y="9" width="7" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="18" y="9" width="7" height="1" fill="#5FD28A"/><rect x="5" y="10" width="4" height="1" fill="#5FD28A"/><rect x="9" y="10" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="10" width="2" height="1" fill="#5FD28A"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="19" y="10" width="2" height="1" fill="#5FD28A"/><rect x="21" y="10" width="2" height="1" fill="#2F9E5F"/><rect x="23" y="10" width="4" height="1" fill="#5FD28A"/><rect x="4" y="11" width="3" height="1" fill="#5FD28A"/><rect x="7" y="11" width="2" height="1" fill="#2F9E5F"/><rect x="9" y="11" width="2" height="1" fill="#5FD28A"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="21" y="11" width="2" height="1" fill="#5FD28A"/><rect x="23" y="11" width="2" height="1" fill="#2F9E5F"/><rect x="25" y="11" width="3" height="1" fill="#5FD28A"/><rect x="4" y="12" width="3" height="1" fill="#2F9E5F"/><rect x="7" y="12" width="2" height="1" fill="#5FD28A"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="23" y="12" width="2" height="1" fill="#5FD28A"/><rect x="25" y="12" width="3" height="1" fill="#2F9E5F"/><rect x="3" y="13" width="3" height="1" fill="#5FD28A"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="26" y="13" width="3" height="1" fill="#5FD28A"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="25" y="16" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="1" height="1" fill="#C9653C"/><rect x="24" y="17" width="1" height="1" fill="#BDE6FF"/><rect x="25" y="17" width="1" height="1" fill="#3FA9F5"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="3" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="3" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="1" height="1" fill="#C9653C"/><rect x="24" y="18" width="3" height="1" fill="#3FA9F5"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="25" y="19" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="6" height="1" fill="#E8845A"/><rect x="15" y="22" width="2" height="1" fill="#2B2D42"/><rect x="17" y="22" width="5" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="1" height="1" fill="#2B2D42"/><rect x="15" y="23" width="2" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="6" height="1" fill="#E8845A"/><rect x="15" y="24" width="2" height="1" fill="#2B2D42"/><rect x="17" y="24" width="4" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>',too_cold:'<rect x="27" y="1" width="1" height="1" fill="#9ED8FF"/><rect x="24" y="2" width="5" height="1" fill="#9ED8FF"/><rect x="5" y="3" width="3" height="1" fill="#9ED8FF"/><rect x="22" y="3" width="6" height="1" fill="#9ED8FF"/><rect x="4" y="4" width="6" height="1" fill="#9ED8FF"/><rect x="20" y="4" width="7" height="1" fill="#9ED8FF"/><rect x="27" y="4" width="1" height="1" fill="#5BB8F0"/><rect x="4" y="5" width="1" height="1" fill="#5BB8F0"/><rect x="5" y="5" width="7" height="1" fill="#9ED8FF"/><rect x="19" y="5" width="7" height="1" fill="#9ED8FF"/><rect x="26" y="5" width="1" height="1" fill="#5BB8F0"/><rect x="5" y="6" width="1" height="1" fill="#5BB8F0"/><rect x="6" y="6" width="7" height="1" fill="#9ED8FF"/><rect x="17" y="6" width="7" height="1" fill="#9ED8FF"/><rect x="24" y="6" width="2" height="1" fill="#5BB8F0"/><rect x="6" y="7" width="2" height="1" fill="#5BB8F0"/><rect x="8" y="7" width="6" height="1" fill="#9ED8FF"/><rect x="17" y="7" width="4" height="1" fill="#9ED8FF"/><rect x="21" y="7" width="3" height="1" fill="#5BB8F0"/><rect x="8" y="8" width="3" height="1" fill="#5BB8F0"/><rect x="11" y="8" width="4" height="1" fill="#9ED8FF"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#9ED8FF"/><rect x="19" y="8" width="2" height="1" fill="#5BB8F0"/><rect x="11" y="9" width="2" height="1" fill="#5BB8F0"/><rect x="13" y="9" width="2" height="1" fill="#9ED8FF"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="2" y="13" width="1" height="1" fill="#9ED8FF"/><rect x="6" y="13" width="20" height="1" fill="#5BB8F0"/><rect x="1" y="14" width="3" height="1" fill="#9ED8FF"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="2" y="15" width="1" height="1" fill="#9ED8FF"/><rect x="5" y="15" width="6" height="1" fill="#B9542E"/><rect x="11" y="15" width="1" height="1" fill="#2B2D42"/><rect x="12" y="15" width="8" height="1" fill="#B9542E"/><rect x="20" y="15" width="1" height="1" fill="#2B2D42"/><rect x="21" y="15" width="6" height="1" fill="#B9542E"/><rect x="29" y="15" width="1" height="1" fill="#9ED8FF"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="2" height="1" fill="#E8845A"/><rect x="10" y="16" width="1" height="1" fill="#2B2D42"/><rect x="11" y="16" width="10" height="1" fill="#E8845A"/><rect x="21" y="16" width="1" height="1" fill="#2B2D42"/><rect x="22" y="16" width="1" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="28" y="16" width="3" height="1" fill="#9ED8FF"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="29" y="17" width="1" height="1" fill="#9ED8FF"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="3" height="1" fill="#E8845A"/><rect x="11" y="18" width="2" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="2" height="1" fill="#2B2D42"/><rect x="21" y="18" width="2" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="2" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="2" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="5" height="1" fill="#E8845A"/><rect x="14" y="22" width="1" height="1" fill="#2B2D42"/><rect x="15" y="22" width="1" height="1" fill="#E8845A"/><rect x="16" y="22" width="1" height="1" fill="#2B2D42"/><rect x="17" y="22" width="1" height="1" fill="#E8845A"/><rect x="18" y="22" width="1" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="1" height="1" fill="#2B2D42"/><rect x="14" y="23" width="1" height="1" fill="#E8845A"/><rect x="15" y="23" width="1" height="1" fill="#2B2D42"/><rect x="16" y="23" width="1" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="8" y="24" width="16" height="1" fill="#5BB8F0"/><rect x="9" y="25" width="14" height="1" fill="#9ED8FF"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#9ED8FF"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#9ED8FF"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="21" y="28" width="1" height="1" fill="#9ED8FF"/>',too_wet:'<rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="27" y="5" width="1" height="1" fill="#FF9F1C"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="25" y="6" width="1" height="1" fill="#FF9F1C"/><rect x="26" y="6" width="1" height="1" fill="#FFC83D"/><rect x="27" y="6" width="1" height="1" fill="#FF9F1C"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="26" y="7" width="1" height="1" fill="#FFC83D"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="26" y="8" width="1" height="1" fill="#FFC83D"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="26" y="9" width="1" height="1" fill="#FFC83D"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="26" y="10" width="1" height="1" fill="#FFC83D"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="26" y="11" width="1" height="1" fill="#FFC83D"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="26" y="12" width="1" height="1" fill="#FFC83D"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="3" height="1" fill="#E8845A"/><rect x="11" y="17" width="1" height="1" fill="#2B2D42"/><rect x="12" y="17" width="8" height="1" fill="#E8845A"/><rect x="20" y="17" width="1" height="1" fill="#2B2D42"/><rect x="21" y="17" width="2" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="2" height="1" fill="#E8845A"/><rect x="10" y="18" width="1" height="1" fill="#2B2D42"/><rect x="11" y="18" width="1" height="1" fill="#E8845A"/><rect x="12" y="18" width="1" height="1" fill="#2B2D42"/><rect x="13" y="18" width="6" height="1" fill="#E8845A"/><rect x="19" y="18" width="1" height="1" fill="#2B2D42"/><rect x="20" y="18" width="1" height="1" fill="#E8845A"/><rect x="21" y="18" width="1" height="1" fill="#2B2D42"/><rect x="22" y="18" width="1" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="2" height="1" fill="#E8845A"/><rect x="11" y="19" width="1" height="1" fill="#2B2D42"/><rect x="12" y="19" width="8" height="1" fill="#E8845A"/><rect x="20" y="19" width="1" height="1" fill="#2B2D42"/><rect x="21" y="19" width="1" height="1" fill="#E8845A"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="4" y="20" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="4" y="21" width="1" height="1" fill="#3FA9F5"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="6" height="1" fill="#E8845A"/><rect x="15" y="22" width="2" height="1" fill="#2B2D42"/><rect x="17" y="22" width="5" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="27" y="22" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="1" height="1" fill="#2B2D42"/><rect x="15" y="23" width="2" height="1" fill="#E8845A"/><rect x="17" y="23" width="1" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="27" y="23" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="24" width="6" height="1" fill="#E8845A"/><rect x="15" y="24" width="2" height="1" fill="#2B2D42"/><rect x="17" y="24" width="4" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="3" y="25" width="1" height="1" fill="#3FA9F5"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="3" y="26" width="1" height="1" fill="#3FA9F5"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="4" y="29" width="24" height="1" fill="#3FA9F5"/><rect x="2" y="30" width="28" height="1" fill="#BDE6FF"/>',sensor_issue:'<rect x="28" y="1" width="3" height="1" fill="#8A8F98"/><rect x="24" y="2" width="3" height="1" fill="#5FD28A"/><rect x="27" y="2" width="1" height="1" fill="#8A8F98"/><rect x="31" y="2" width="1" height="1" fill="#8A8F98"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="6" height="1" fill="#5FD28A"/><rect x="31" y="3" width="1" height="1" fill="#8A8F98"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="7" height="1" fill="#5FD28A"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="30" y="4" width="1" height="1" fill="#8A8F98"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="7" height="1" fill="#5FD28A"/><rect x="26" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="29" y="5" width="1" height="1" fill="#8A8F98"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="29" y="7" width="1" height="1" fill="#8A8F98"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="2" height="1" fill="#E8845A"/><rect x="10" y="17" width="1" height="1" fill="#2B2D42"/><rect x="11" y="17" width="1" height="1" fill="#E8845A"/><rect x="12" y="17" width="1" height="1" fill="#2B2D42"/><rect x="13" y="17" width="6" height="1" fill="#E8845A"/><rect x="19" y="17" width="1" height="1" fill="#2B2D42"/><rect x="20" y="17" width="1" height="1" fill="#E8845A"/><rect x="21" y="17" width="1" height="1" fill="#2B2D42"/><rect x="22" y="17" width="1" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="3" height="1" fill="#E8845A"/><rect x="11" y="18" width="1" height="1" fill="#2B2D42"/><rect x="12" y="18" width="8" height="1" fill="#E8845A"/><rect x="20" y="18" width="1" height="1" fill="#2B2D42"/><rect x="21" y="18" width="2" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="1" height="1" fill="#E8845A"/><rect x="10" y="19" width="1" height="1" fill="#2B2D42"/><rect x="11" y="19" width="1" height="1" fill="#E8845A"/><rect x="12" y="19" width="1" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="1" height="1" fill="#2B2D42"/><rect x="20" y="19" width="1" height="1" fill="#E8845A"/><rect x="21" y="19" width="1" height="1" fill="#2B2D42"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="13" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="3" height="1" fill="#E8845A"/><rect x="13" y="23" width="6" height="1" fill="#2B2D42"/><rect x="19" y="23" width="2" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="12" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="25" y="26" width="2" height="1" fill="#5C616B"/><rect x="27" y="26" width="2" height="1" fill="#8A8F98"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="24" y="27" width="3" height="1" fill="#5C616B"/><rect x="27" y="27" width="2" height="1" fill="#8A8F98"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/><rect x="23" y="28" width="1" height="1" fill="#5C616B"/><rect x="20" y="29" width="3" height="1" fill="#5C616B"/>',no_sensors:'<rect x="24" y="2" width="1" height="1" fill="#5FD28A"/><rect x="25" y="2" width="4" height="1" fill="#B7A6FF"/><rect x="5" y="3" width="3" height="1" fill="#5FD28A"/><rect x="22" y="3" width="5" height="1" fill="#5FD28A"/><rect x="27" y="3" width="1" height="1" fill="#B7A6FF"/><rect x="4" y="4" width="6" height="1" fill="#5FD28A"/><rect x="20" y="4" width="6" height="1" fill="#5FD28A"/><rect x="26" y="4" width="1" height="1" fill="#B7A6FF"/><rect x="27" y="4" width="1" height="1" fill="#2F9E5F"/><rect x="4" y="5" width="1" height="1" fill="#2F9E5F"/><rect x="5" y="5" width="7" height="1" fill="#5FD28A"/><rect x="19" y="5" width="6" height="1" fill="#5FD28A"/><rect x="25" y="5" width="4" height="1" fill="#B7A6FF"/><rect x="5" y="6" width="1" height="1" fill="#2F9E5F"/><rect x="6" y="6" width="7" height="1" fill="#5FD28A"/><rect x="17" y="6" width="7" height="1" fill="#5FD28A"/><rect x="24" y="6" width="2" height="1" fill="#2F9E5F"/><rect x="6" y="7" width="2" height="1" fill="#2F9E5F"/><rect x="8" y="7" width="6" height="1" fill="#5FD28A"/><rect x="17" y="7" width="4" height="1" fill="#5FD28A"/><rect x="21" y="7" width="3" height="1" fill="#2F9E5F"/><rect x="8" y="8" width="3" height="1" fill="#2F9E5F"/><rect x="11" y="8" width="4" height="1" fill="#5FD28A"/><rect x="15" y="8" width="2" height="1" fill="#2A8550"/><rect x="17" y="8" width="2" height="1" fill="#5FD28A"/><rect x="19" y="8" width="2" height="1" fill="#2F9E5F"/><rect x="28" y="8" width="3" height="1" fill="#B7A6FF"/><rect x="11" y="9" width="2" height="1" fill="#2F9E5F"/><rect x="13" y="9" width="2" height="1" fill="#5FD28A"/><rect x="15" y="9" width="2" height="1" fill="#2A8550"/><rect x="29" y="9" width="1" height="1" fill="#B7A6FF"/><rect x="15" y="10" width="2" height="1" fill="#2A8550"/><rect x="28" y="10" width="3" height="1" fill="#B7A6FF"/><rect x="15" y="11" width="2" height="1" fill="#2A8550"/><rect x="15" y="12" width="2" height="1" fill="#2A8550"/><rect x="6" y="13" width="20" height="1" fill="#D9683C"/><rect x="5" y="14" width="22" height="1" fill="#B9542E"/><rect x="5" y="15" width="22" height="1" fill="#B9542E"/><rect x="7" y="16" width="1" height="1" fill="#F6A882"/><rect x="8" y="16" width="15" height="1" fill="#E8845A"/><rect x="23" y="16" width="2" height="1" fill="#C9653C"/><rect x="7" y="17" width="1" height="1" fill="#F6A882"/><rect x="8" y="17" width="15" height="1" fill="#E8845A"/><rect x="23" y="17" width="2" height="1" fill="#C9653C"/><rect x="7" y="18" width="1" height="1" fill="#F6A882"/><rect x="8" y="18" width="15" height="1" fill="#E8845A"/><rect x="23" y="18" width="2" height="1" fill="#C9653C"/><rect x="8" y="19" width="1" height="1" fill="#F6A882"/><rect x="9" y="19" width="1" height="1" fill="#E8845A"/><rect x="10" y="19" width="3" height="1" fill="#2B2D42"/><rect x="13" y="19" width="6" height="1" fill="#E8845A"/><rect x="19" y="19" width="3" height="1" fill="#2B2D42"/><rect x="22" y="19" width="2" height="1" fill="#C9653C"/><rect x="8" y="20" width="1" height="1" fill="#F6A882"/><rect x="9" y="20" width="13" height="1" fill="#E8845A"/><rect x="22" y="20" width="2" height="1" fill="#C9653C"/><rect x="8" y="21" width="1" height="1" fill="#F6A882"/><rect x="9" y="21" width="13" height="1" fill="#E8845A"/><rect x="22" y="21" width="2" height="1" fill="#C9653C"/><rect x="8" y="22" width="1" height="1" fill="#F6A882"/><rect x="9" y="22" width="4" height="1" fill="#E8845A"/><rect x="13" y="22" width="1" height="1" fill="#2B2D42"/><rect x="14" y="22" width="4" height="1" fill="#E8845A"/><rect x="18" y="22" width="1" height="1" fill="#2B2D42"/><rect x="19" y="22" width="3" height="1" fill="#E8845A"/><rect x="22" y="22" width="2" height="1" fill="#C9653C"/><rect x="9" y="23" width="1" height="1" fill="#F6A882"/><rect x="10" y="23" width="4" height="1" fill="#E8845A"/><rect x="14" y="23" width="4" height="1" fill="#2B2D42"/><rect x="18" y="23" width="3" height="1" fill="#E8845A"/><rect x="21" y="23" width="2" height="1" fill="#C9653C"/><rect x="9" y="24" width="12" height="1" fill="#E8845A"/><rect x="21" y="24" width="2" height="1" fill="#C9653C"/><rect x="9" y="25" width="12" height="1" fill="#E8845A"/><rect x="21" y="25" width="2" height="1" fill="#C9653C"/><rect x="10" y="26" width="10" height="1" fill="#E8845A"/><rect x="20" y="26" width="2" height="1" fill="#C9653C"/><rect x="10" y="27" width="10" height="1" fill="#E8845A"/><rect x="20" y="27" width="2" height="1" fill="#C9653C"/><rect x="11" y="28" width="8" height="1" fill="#E8845A"/><rect x="19" y="28" width="2" height="1" fill="#C9653C"/>'};function w(n){if(n===void 0||isNaN(n))return"";let i=Math.abs(n)>=100?0:1;return new Intl.NumberFormat(void 0,{maximumFractionDigits:i}).format(n)}function D(n,i){return i?i==="%"?`${n}%`:`${n} ${i}`:n}function ie(n,i,t){if(!i.includes("temperature")||t!=="\xB0F")return n;let e=r=>r===void 0?void 0:r*9/5+32;return{min:e(n.min),max:e(n.max)}}function k(n,i=""){return l`<svg
     class=${i}
     viewBox="0 0 32 32"
     shape-rendering="crispEdges"
     aria-hidden="true"
   >
-    ${It(xt[h]??xt.happy)}
-  </svg>`}var qt={soil_moisture:"mdi:water-percent",soil_temperature:"mdi:thermometer",soil_conductivity:"mdi:flash",soil_ph:"mdi:ph",illuminance:"mdi:white-balance-sunny",air_temperature:"mdi:home-thermometer",air_humidity:"mdi:water",co2:"mdi:molecule-co2"};function ye(h){let i=0;for(let t of h)i=i*31+t.charCodeAt(0)>>>0;return i}function me(h){return h.charAt(0).toUpperCase()+h.slice(1)}function jt(h,i,t){let e=h.includes("temperature")&&t==="\xB0F"?i*9/5+32:i;return Math.round(e*10)/10}function Gt(h,i,t){let e=h.includes("temperature")&&t==="\xB0F"?(i-32)*5/9:i;return Math.round(e*100)/100}function Vt(h,i,t){return h.includes("temperature")?t:i??""}function j(h,i){let t=new Date(h).getTime()-Date.now(),e=new Intl.RelativeTimeFormat(i||"en",{numeric:"auto"}),r=Math.round(t/6e4);if(Math.abs(r)<60)return e.format(r,"minute");let s=Math.round(r/60);return Math.abs(s)<36?e.format(s,"hour"):e.format(Math.round(s/24),"day")}function it(h,i){let t=i.entities,e=t.status?h.states[t.status]:void 0,r=e?.state??"unavailable",s=e?.attributes.problems??[],l=(n,c)=>s.some(p=>p.metric===n&&p.status===c),o=n=>n[ye(i.plant_id)%n.length];switch(r){case"ok":return{mood:"happy",say:o(["Feeling great!","Living my best life.","All good here!","Thriving!"])};case"needs_water":return{mood:"thirsty",say:`Thirsty! ${me(xe(h,i))}, please.`};case"attention":case"needs_care":return l("soil_moisture","high")?{mood:"too_wet",say:"Glug\u2026 too much water!"}:l("air_temperature","low")||l("soil_temperature","low")?{mood:"too_cold",say:"Brrr, it's cold in here."}:l("illuminance","high")?{mood:"too_hot",say:"Too much sun!"}:l("air_humidity","low")?{mood:"too_hot",say:"The air is so dry\u2026"}:{mood:"too_hot",say:"Phew, it's hot in here."};case"sensor_issue":return{mood:"sensor_issue",say:"I can't feel my sensor."};case"no_sensors":return{mood:"no_sensors",say:"Napping. I'll tell you when I'm thirsty."};default:return{mood:"no_sensors",say:"Waking up\u2026"}}}function xe(h,i){let t=i.entities.water_amount?h.states[i.entities.water_amount]:void 0;return t&&!isNaN(Number(t.state))?`about ${et(q(Number(t.state)),t.attributes.unit_of_measurement??"")}`:"until it drains"}var rt=["thirsty","too_hot","too_cold","too_wet","sensor_issue","no_sensors","happy"];async function st(h){return h.callWS({type:"plantsistant/plants/list"})}function ht(h){return Object.values(h.entities??{}).filter(i=>i.platform==="plantsistant").map(i=>i.entity_id).sort().join(",")}var R={soil_moisture:"Soil moisture",soil_temperature:"Soil temperature",soil_conductivity:"Fertility",soil_ph:"Soil pH",illuminance:"Light",air_temperature:"Room temperature",air_humidity:"Air humidity",co2:"CO\u2082"},wt={ok:"OK",needs_water:"Needs water",needs_care:"Needs care",attention:"Needs attention",sensor_issue:"Sensor issue",no_sensors:"No sensors",unknown:"Waiting for readings",unavailable:"Unavailable"},_t={small:"Small (about 0.5 L)",medium:"Medium (about 1.5 L)",large:"Large (about 4 L)",xl:"Extra large (about 10 L)"},At={sensor_or_interval:"Sensor, or the interval when there is no reading",sensor:"Only the moisture sensor",interval:"Only the interval"},m={name_required:"Give the plant a name.",area_required:"Choose the room the plant is in.",area_not_found:"That room no longer exists. Choose another one.",sensor_in_use:"That soil sensor is already used by another plant.",own_entity:"That is one of Plantsistant's own sensors. Pick the original sensor.",preset_not_found:"That plant type no longer exists.",plant_not_found:"That plant no longer exists.",not_set_up:"Plantsistant is not set up yet (Settings \u2192 Devices & services)."},Yt={name:"Name",area_id:"Room",preset:"Preset",show_all:"Show all sensors",pot_size:"Pot size",trigger:"When to water",every_days:"Water every",amount_ml:"Water amount (empty = estimate from the pot)",...Object.fromEntries(Object.entries(R).flatMap(([h,i])=>[[`${h}_min`,`${i}: minimum`],[`${h}_max`,`${i}: maximum`]])),...R};var we={happy:["happy","happy"],thirsty:["thirsty","thirsty"],too_hot:["too hot","too hot"],too_cold:["too cold","too cold"],too_wet:["too wet","too wet"],sensor_issue:["sensor issue","sensor issues"],no_sensors:["napping","napping"]},vt=new Set(["thirsty","too_hot","too_cold","too_wet","sensor_issue"]),b=class extends w{constructor(){super(...arguments);this._plants=[];this._watered=new Set;this._signature="";this._loading=!1}static getStubConfig(){return{}}static getConfigForm(){return{schema:[{name:"title",selector:{text:{}}},{name:"area",selector:{area:{}}},{name:"show_upcoming",selector:{boolean:{}}}],computeLabel:t=>({title:"Title",area:"Only show this room",show_upcoming:"Show the next waterings"})[t.name]}}setConfig(t){this._config={show_upcoming:!0,...t}}getCardSize(){return 4+Math.ceil(this._plants.length/4)}getGridOptions(){return{columns:12,min_columns:6}}set hass(t){this._hass=t;let e=ht(t);e!==this._signature&&(this._signature=e,this._load()),this.requestUpdate()}get hass(){return this._hass}async _load(){if(!(!this._hass||this._loading)){this._loading=!0;try{this._plants=await st(this._hass),this._error=void 0}catch(t){this._error=m[t?.code]??t?.message??String(t)}finally{this._loading=!1}}}_rows(){let t=this._hass,e=this._config.area;return this._plants.filter(r=>!e||r.area_id===e).map(r=>({plant:r,...it(t,r),room:r.area_id&&t.areas?.[r.area_id]?.name||""})).sort((r,s)=>rt.indexOf(r.mood)-rt.indexOf(s.mood)||r.plant.name.localeCompare(s.plant.name))}_upcoming(t){let e=this._hass;return t.filter(r=>!vt.has(r.mood)).map(r=>{let s=r.plant.entities.next_watering,l=s?e.states[s]?.state:void 0,o=l&&!["unknown","unavailable"].includes(l)?new Date(l):null;return{row:r,when:o}}).filter(r=>!!r.when&&!isNaN(r.when.getTime())).sort((r,s)=>r.when.getTime()-s.when.getTime()).slice(0,3)}render(){if(!this._config||!this._hass)return a;let t=this._rows(),e=t.filter(o=>vt.has(o.mood)),r=t.filter(o=>!vt.has(o.mood)),s=e[0]?.mood??(t.some(o=>o.mood==="happy")?"happy":"no_sensors"),l=this._config.show_upcoming!==!1?this._upcoming(t):[];return d`
-      <ha-card class="mood-${s}">
+    ${Qt(Ft[n]??Ft.happy)}
+  </svg>`}var at={soil_moisture:"mdi:water-percent",soil_temperature:"mdi:thermometer",soil_conductivity:"mdi:flash",soil_ph:"mdi:ph",illuminance:"mdi:white-balance-sunny",air_temperature:"mdi:home-thermometer",air_humidity:"mdi:water",co2:"mdi:molecule-co2"};function ke(n){let i=0;for(let t of n)i=i*31+t.charCodeAt(0)>>>0;return i}function Et(n){return n.charAt(0).toUpperCase()+n.slice(1)}function re(n,i,t){let e=n.includes("temperature")&&t==="\xB0F"?i*9/5+32:i;return Math.round(e*10)/10}function se(n,i,t){let e=n.includes("temperature")&&t==="\xB0F"?(i-32)*5/9:i;return Math.round(e*100)/100}function ne(n,i,t){return n.includes("temperature")?t:i??""}function N(n,i){let t=new Date(n).getTime()-Date.now(),e=new Intl.RelativeTimeFormat(i||"en",{numeric:"auto"}),r=Math.round(t/6e4);if(Math.abs(r)<60)return e.format(r,"minute");let s=Math.round(r/60);return Math.abs(s)<36?e.format(s,"hour"):e.format(Math.round(s/24),"day")}function J(n,i){let t=i.entities,e=t.status?n.states[t.status]:void 0,r=e?.state??"unavailable",s=e?.attributes.problems??[],o=(h,c)=>s.some(f=>f.metric===h&&f.status===c),a=h=>h[ke(i.plant_id)%h.length];switch(r){case"ok":return{mood:"happy",say:a(["Feeling great!","Living my best life.","All good here!","Thriving!"])};case"needs_water":return{mood:"thirsty",say:`Thirsty! ${Et(Se(n,i))}, please.`};case"attention":case"needs_care":return o("soil_moisture","high")?{mood:"too_wet",say:"Glug\u2026 too much water!"}:o("air_temperature","low")||o("soil_temperature","low")?{mood:"too_cold",say:"Brrr, it's cold in here."}:o("illuminance","high")?{mood:"too_hot",say:"Too much sun!"}:o("air_humidity","low")?{mood:"too_hot",say:"The air is so dry\u2026"}:{mood:"too_hot",say:"Phew, it's hot in here."};case"sensor_issue":return{mood:"sensor_issue",say:"I can't feel my sensor."};case"no_sensors":return{mood:"no_sensors",say:"Napping. I'll tell you when I'm thirsty."};default:return{mood:"no_sensors",say:"Waking up\u2026"}}}function Se(n,i){let t=i.entities.water_amount?n.states[i.entities.water_amount]:void 0;return t&&!isNaN(Number(t.state))?`about ${D(w(Number(t.state)),t.attributes.unit_of_measurement??"")}`:"until it drains"}var ht=["thirsty","too_hot","too_cold","too_wet","sensor_issue","no_sensors","happy"];async function lt(n){return n.callWS({type:"plantsistant/plants/list"})}function dt(n){return Object.values(n.entities??{}).filter(i=>i.platform==="plantsistant").map(i=>i.entity_id).sort().join(",")}var Xt={1:"full sun (4+ hours of direct sun)",2:"bright light without direct sun",3:"medium light, a few metres from a window",4:"low light"},Pe={1:[10,18],2:[18,24],3:[21,29]},te={1:"Likes humid air (50%+): group plants together or use a humidifier.","1-2":"Likes fairly humid air (40%+).",2:"Normal indoor humidity is fine.","2-3":"Copes with dry air.",3:"Happy in dry air."},Re={1:"Keep the soil moist; don't let it dry out.","1-2":"Keep it lightly moist; water when the surface starts to dry.",2:"Water when the surface of the soil has dried.","2-3":"Let the top part of the soil dry out before watering.",3:"Let the soil get fairly dry before watering."};function ee(n){let[i,t]=n.split("-").map(Number),e=Math.min(i,t??i),r=Math.max(i,t??i);return Array.from({length:r-e+1},(s,o)=>e+o)}function ct(n,i){let t=n?.care;if(!t)return[];let e=[],r=ee(t.light),s=Xt[String(r[0])],o=Xt[String(r[r.length-1])];e.push({icon:"mdi:white-balance-sunny",text:r.length>1?`Best in ${s}; copes with ${o}.`:`Needs ${s}.`});let a=Re[t.water],h=n?.routines?.[0];a&&e.push({icon:"mdi:watering-can",text:h?`${a} Without a sensor: about every ${h.every_days} days.`:a});let c=ee(t.temperature).map(f=>Pe[String(f)]).filter(Boolean);if(c.length){let f=Math.min(...c.map(p=>p[0])),g=Math.max(...c.map(p=>p[1])),m=p=>i==="\xB0F"?`${Math.round(p*9/5+32)} \xB0F`:`${p} \xB0C`;e.push({icon:"mdi:thermometer",text:`Likes about ${m(f)} at night and ${m(g)} by day; avoid cold draughts.`})}return te[t.humidity]&&e.push({icon:"mdi:water-percent",text:te[t.humidity]}),n?.notes&&e.push({icon:"mdi:lightbulb-on-outline",text:n.notes}),e}function Ct(n){let i=Math.max(0,Math.round((Date.now()-new Date(n).getTime())/6e4));if(i<60)return`${i} minute${i===1?"":"s"}`;let t=Math.round(i/60);if(t<36)return`${t} hour${t===1?"":"s"}`;let e=Math.round(t/24);return`${e} day${e===1?"":"s"}`}async function pt(n){return n.callWS({type:"plantsistant/presets/list"})}var S={soil_moisture:"Soil moisture",soil_temperature:"Soil temperature",soil_conductivity:"Fertility",soil_ph:"Soil pH",illuminance:"Light",air_temperature:"Room temperature",air_humidity:"Air humidity",co2:"CO\u2082"},Dt={ok:"OK",needs_water:"Needs water",needs_care:"Needs care",attention:"Needs attention",sensor_issue:"Sensor issue",no_sensors:"No sensors",unknown:"Waiting for readings",unavailable:"Unavailable"},kt={small:"Small (about 0.5 L)",medium:"Medium (about 1.5 L)",large:"Large (about 4 L)",xl:"Extra large (about 10 L)"},St={sensor_or_interval:"Sensor, or the interval when there is no reading",sensor:"Only the moisture sensor",interval:"Only the interval"},b={name_required:"Give the plant a name.",area_required:"Choose the room the plant is in.",area_not_found:"That room no longer exists. Choose another one.",sensor_in_use:"That soil sensor is already used by another plant.",own_entity:"That is one of Plantsistant's own sensors. Pick the original sensor.",preset_not_found:"That plant type no longer exists.",plant_not_found:"That plant no longer exists.",not_set_up:"Plantsistant is not set up yet (Settings \u2192 Devices & services)."},oe={name:"Name",area_id:"Room",preset:"Preset",show_all:"Show all sensors",pot_size:"Pot size",trigger:"When to water",every_days:"Water every",amount_ml:"Water amount (empty = estimate from the pot)",...Object.fromEntries(Object.entries(S).flatMap(([n,i])=>[[`${n}_min`,`${i}: minimum`],[`${n}_max`,`${i}: maximum`]])),...S};var Be={happy:["happy","happy"],thirsty:["thirsty","thirsty"],too_hot:["too hot","too hot"],too_cold:["too cold","too cold"],too_wet:["too wet","too wet"],sensor_issue:["sensor issue","sensor issues"],no_sensors:["napping","napping"]},Pt=new Set(["thirsty","too_hot","too_cold","too_wet","sensor_issue"]),Te=20,ae=["show_upcoming","show_driest","show_rooms","show_tip"],A=class extends F{constructor(){super(...arguments);this._plants=[];this._presets=[];this._watered=new Set;this._signature="";this._loading=!1}static getStubConfig(){return{}}static getConfigForm(){let t={title:"Title",area:"Only show this room",show_upcoming:"Coming up: the next waterings",show_driest:"Driest first: soil moisture of plants with sensors",show_rooms:"Rooms: temperature and humidity",show_tip:"Tip of the day"};return{schema:[{name:"title",selector:{text:{}}},{name:"area",selector:{area:{}}},...ae.map(e=>({name:e,selector:{boolean:{}}}))],computeLabel:e=>t[e.name]}}setConfig(t){this._config=Object.fromEntries([...ae.map(e=>[e,!0]),...Object.entries(t)])}getCardSize(){return 5+Math.ceil(this._plants.length/4)}getGridOptions(){return{columns:12,min_columns:6}}set hass(t){this._hass=t;let e=dt(t);e!==this._signature&&(this._signature=e,this._load()),this.requestUpdate()}get hass(){return this._hass}async _load(){if(!(!this._hass||this._loading)){this._loading=!0;try{this._plants=await lt(this._hass),this._presets.length||(this._presets=await pt(this._hass)),this._error=void 0}catch(t){this._error=b[t?.code]??t?.message??String(t)}finally{this._loading=!1}}}_state(t){return t?this._hass?.states[t]:void 0}_num(t){let e=this._state(t),r=e?Number(e.state):NaN;return isNaN(r)?void 0:r}_rows(){let t=this._hass,e=this._config.area;return this._plants.filter(r=>!e||r.area_id===e).map(r=>({plant:r,...J(t,r),room:r.area_id&&t.areas?.[r.area_id]?.name||""})).sort((r,s)=>ht.indexOf(r.mood)-ht.indexOf(s.mood)||r.room.localeCompare(s.room)||r.plant.name.localeCompare(s.plant.name))}_upcoming(t){return t.filter(e=>!Pt.has(e.mood)).map(e=>{let r=this._state(e.plant.entities.next_watering)?.state,s=r&&!["unknown","unavailable"].includes(r)?new Date(r):null;return{row:e,when:s}}).filter(e=>!!e.when&&!isNaN(e.when.getTime())).sort((e,r)=>e.when.getTime()-r.when.getTime()).slice(0,3)}_lastWatered(t){let e=this._state(t.entities.last_watered);if(!e||["unknown","unavailable"].includes(e.state))return"";let r=N(e.state,this._hass.language),s=e.attributes.by,o=e.attributes.source;return s?`watered by ${s} ${r}`:o==="sensor"?`the sensor noticed a watering ${r}`:`watered ${r}`}_lowBatteries(t){let e=[];for(let r of t)for(let s of r.plant.batteries??[]){let o=this._state(s);if(!o)continue;let a=Number(o.state);["unknown","unavailable"].includes(o.state)?e.push({row:r,level:null}):!isNaN(a)&&a<=Te&&e.push({row:r,level:a})}return e}_driest(t){return t.map(e=>{let r=this._num(e.plant.entities.soil_moisture),s=e.plant.limits.soil_moisture??{};if(r===void 0)return null;let o=s.min??0,a=s.max??100,h=Math.max(0,Math.min(100,(r-o)/Math.max(a-o,1)*100));return{row:e,value:r,pct:h,min:s.min}}).filter(e=>e!==null).sort((e,r)=>e.pct-r.pct).slice(0,4)}_rooms(t){let e=new Map;for(let r of t){if(!r.room)continue;let s=e.get(r.room)??{room:r.room},o=this._state(r.plant.entities.air_temperature),a=this._num(r.plant.entities.air_humidity);!s.temp&&o&&!isNaN(Number(o.state))&&(s.temp=D(w(Number(o.state)),o.attributes.unit_of_measurement??"")),!s.hum&&a!==void 0&&(s.hum=`${w(a)}%`),e.set(r.room,s)}return[...e.values()].filter(r=>r.temp||r.hum)}_tip(t){let e=new Set(t.map(a=>a.plant.preset_ref?.key).filter(Boolean)),r=this._presets.filter(a=>e.has(a.key)&&a.notes);if(!r.length)return null;let s=Math.floor(Date.now()/864e5),o=r[s%r.length];return{name:o.name,text:o.notes}}render(){if(!this._config||!this._hass)return d;let t=this._config,e=this._rows(),r=e.filter(p=>Pt.has(p.mood)),s=e.filter(p=>!Pt.has(p.mood)),o=r[0]?.mood??(e.some(p=>p.mood==="happy")?"happy":"no_sensors"),a=this._lowBatteries(e),h=e.filter(p=>p.plant.plant_type?.update_available),c=t.show_driest?this._driest(e):[],f=t.show_upcoming?this._upcoming(e):[],g=t.show_rooms?this._rooms(e):[],m=t.show_tip?this._tip(e):null;return l`
+      <ha-card class="mood-${o}">
         <div class="hero">
-          <div class="hero-face">${E(s)}</div>
+          <div class="hero-face">${k(o)}</div>
           <div class="hero-text">
-            <div class="eyebrow">${this._config.title??"Our plants"}</div>
-            <div class="headline">${this._headline(t,e)}</div>
-            ${t.length?d`<div class="chips">${this._chips(t)}</div>`:a}
+            <div class="eyebrow">${t.title??"Our plants"}</div>
+            <div class="headline">${this._headline(e,r)}</div>
+            ${e.length?l`<div class="chips">${this._chips(e)}</div>`:d}
           </div>
         </div>
 
-        ${this._error?d`<div class="error">${this._error}</div>`:a}
+        ${this._error?l`<div class="error">${this._error}</div>`:d}
 
-        ${e.length?d`<section>
-              <h3>Needs you</h3>
-              <div class="needs">${e.map(o=>this._renderNeed(o))}</div>
-            </section>`:a}
+        ${a.length||h.length?l`<div class="notices">
+              ${a.map(({row:p,level:y})=>l`<div class="notice warn">
+                  <ha-icon icon=${y===null?"mdi:battery-off-outline":"mdi:battery-alert-variant-outline"}></ha-icon>
+                  <span>
+                    <strong>${p.plant.name}</strong>'s sensor
+                    ${y===null?"isn't reporting its battery":`battery is at ${w(y)}%`}
+                  </span>
+                </div>`)}
+              ${h.length?l`<div class="notice info">
+                    <ha-icon icon="mdi:new-box"></ha-icon>
+                    <span>
+                      New plant values for
+                      <strong>${h.map(p=>p.plant.name).join(", ")}</strong>. Use
+                      <em>Reload config</em> on the plant's pencil to load them.
+                    </span>
+                  </div>`:d}
+            </div>`:d}
 
-        ${r.length?d`<section>
-              <h3>${e.length?"Doing fine":"Everyone"}</h3>
-              <div class="faces">${r.map(o=>this._renderFace(o))}</div>
-            </section>`:a}
+        ${r.length?this._renderNeeds(r):d}
 
-        ${l.length?d`<section>
-              <h3>Coming up</h3>
-              <div class="upcoming">
-                ${l.map(({row:o,when:n})=>d`<button
-                    class="up"
-                    @click=${()=>this._moreInfo(o.plant.entities.next_watering)}
+        ${c.length?l`<section>
+              <h3>Driest first</h3>
+              <div class="driest">
+                ${c.map(({row:p,value:y,pct:$,min:u})=>l`<button
+                    class="dry mood-${p.mood}"
+                    @click=${()=>this._openPlant(p.plant)}
                   >
-                    <ha-icon icon="mdi:watering-can-outline"></ha-icon>
-                    <span class="up-name">${o.plant.name}</span>
-                    <span class="up-room">${o.room}</span>
-                    <span class="up-when">${j(n.toISOString(),this._hass.language)}</span>
+                    <span class="dry-name">${p.plant.name}</span>
+                    <span class="dry-bar" aria-hidden="true">
+                      <span class="dry-fill" style="width:${Math.max($,3)}%"></span>
+                    </span>
+                    <span class="dry-value">
+                      ${w(y)}%${u!==void 0?l`<small> / ${w(u)}% min</small>`:d}
+                    </span>
                   </button>`)}
               </div>
-            </section>`:a}
+            </section>`:d}
+
+        ${s.length?l`<section>
+              <h3>${r.length?"Doing fine":"Everyone"}</h3>
+              <div class="faces">${s.map(p=>this._renderFace(p))}</div>
+            </section>`:d}
+
+        ${f.length?l`<section>
+              <h3>Coming up</h3>
+              <div class="upcoming">
+                ${f.map(({row:p,when:y})=>{let $=this._lastWatered(p.plant);return l`<button
+                    class="up"
+                    @click=${()=>this._openPlant(p.plant)}
+                  >
+                    <ha-icon icon="mdi:watering-can-outline"></ha-icon>
+                    <span class="up-main">
+                      <span class="up-name">${p.plant.name}</span>
+                      <span class="up-meta">${[p.room,$].filter(Boolean).join(" \xB7 ")}</span>
+                    </span>
+                    <span class="up-when">${N(y.toISOString(),this._hass.language)}</span>
+                  </button>`})}
+              </div>
+            </section>`:d}
+
+        ${g.length?l`<section>
+              <h3>Rooms</h3>
+              <div class="rooms">
+                ${g.map(p=>l`<div class="room-tile">
+                    <span class="room-name">${p.room}</span>
+                    <span class="room-values">
+                      ${p.temp?l`<span><ha-icon icon="mdi:thermometer"></ha-icon>${p.temp}</span>`:d}
+                      ${p.hum?l`<span><ha-icon icon="mdi:water-percent"></ha-icon>${p.hum}</span>`:d}
+                    </span>
+                  </div>`)}
+              </div>
+            </section>`:d}
+
+        ${m?l`<div class="tip">
+              <ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>
+              <span><strong>Tip · ${m.name}:</strong> ${m.text}</span>
+            </div>`:d}
+        ${this._open?this._renderPlantWindow():d}
       </ha-card>
-    `}_headline(t,e){return t.length?e.length===1?`${e[0].plant.name} needs you`:e.length>1?`${e.length} plants need you`:t.length===1?`${t[0].plant.name} is doing fine`:t.every(r=>r.mood==="happy")?`All ${t.length} plants are happy`:`All ${t.length} plants are fine`:"No plants yet"}_chips(t){let e=new Map;for(let r of t)e.set(r.mood,(e.get(r.mood)??0)+1);return rt.filter(r=>e.has(r)).map(r=>{let s=e.get(r),[l,o]=we[r]??[r,r];return d`<span class="chip chip-${r}">
-        ${E(r,"mini")}<strong>${s}</strong> ${s===1?l:o}
-      </span>`})}_renderNeed(t){let e=this._watered.has(t.plant.plant_id),r=t.mood==="thirsty"&&!!t.plant.entities.mark_watered;return d`<div class="need mood-${t.mood}">
-      <button class="need-face" @click=${()=>this._moreInfo(t.plant.entities.status)}>
-        ${E(t.mood)}
+    `}_headline(t,e){return t.length?e.length===1?`${e[0].plant.name} needs you`:e.length>1?`${e.length} plants need you`:t.length===1?`${t[0].plant.name} is doing fine`:t.every(r=>r.mood==="happy")?`All ${t.length} plants are happy`:`All ${t.length} plants are fine`:"No plants yet"}_chips(t){let e=new Map;for(let r of t)e.set(r.mood,(e.get(r.mood)??0)+1);return ht.filter(r=>e.has(r)).map(r=>{let s=e.get(r),[o,a]=Be[r]??[r,r];return l`<span class="chip chip-${r}">
+        ${k(r,"mini")}<strong>${s}</strong> ${s===1?o:a}
+      </span>`})}_renderNeeds(t){let e=t.filter(o=>o.mood==="thirsty"),r=e.reduce((o,a)=>o+(this._num(a.plant.entities.water_amount)??0),0),s=this._state(e[0]?.plant.entities.water_amount)?.attributes.unit_of_measurement??"mL";return l`<section>
+      <h3>Needs you</h3>
+      ${e.length?l`<div class="round">
+            <ha-icon icon="mdi:watering-can"></ha-icon>
+            <span>
+              <strong>Watering round:</strong> ${e.length}
+              plant${e.length===1?"":"s"}${r?l`, about <strong>${D(w(r),s)}</strong> in total`:d}
+            </span>
+          </div>`:d}
+      <div class="needs">${t.map(o=>this._renderNeed(o))}</div>
+    </section>`}_renderNeed(t){let e=this._watered.has(t.plant.plant_id),r=t.mood==="thirsty"&&!!t.plant.entities.mark_watered,s=this._state(t.plant.entities.status)?.attributes.due_since;return l`<div class="need mood-${t.mood}">
+      <button class="need-face" @click=${()=>this._openPlant(t.plant)}>
+        ${k(t.mood)}
       </button>
-      <button class="need-text" @click=${()=>this._moreInfo(t.plant.entities.status)}>
-        <span class="need-name">${t.plant.name}${t.room?d`<span class="room"> · ${t.room}</span>`:a}</span>
+      <button class="need-text" @click=${()=>this._openPlant(t.plant)}>
+        <span class="need-name">
+          ${t.plant.name}${t.room?l`<span class="room"> · ${t.room}</span>`:d}
+        </span>
         <span class="need-say">${t.say}</span>
+        ${t.mood==="thirsty"&&s?l`<span class="need-since">Thirsty for ${Ct(s)}</span>`:d}
       </button>
-      ${r?d`<button
+      ${r?l`<button
             class="water ${e?"done":""}"
             ?disabled=${e}
             @click=${()=>this._markWatered(t.plant)}
           >
             <ha-icon icon=${e?"mdi:check":"mdi:watering-can"}></ha-icon>
             ${e?"Thanks!":"Watered"}
-          </button>`:d`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>`}
-    </div>`}_renderFace(t){return d`<button
+          </button>`:l`<ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>`}
+    </div>`}_renderFace(t){return l`<button
       class="face-tile mood-${t.mood}"
       title="${t.plant.name}: ${t.say}"
-      @click=${()=>this._moreInfo(t.plant.entities.status)}
+      @click=${()=>this._openPlant(t.plant)}
     >
-      <span class="face">${E(t.mood)}</span>
+      <span class="face">${k(t.mood)}</span>
       <span class="face-name">${t.plant.name}</span>
-      ${t.room?d`<span class="face-room">${t.room}</span>`:a}
-    </button>`}async _markWatered(t){let e=t.entities.mark_watered;!e||!this._hass||(await this._hass.callService("button","press",{entity_id:e}),this._watered=new Set([...this._watered,t.plant_id]),window.setTimeout(()=>{let r=new Set(this._watered);r.delete(t.plant_id),this._watered=r},3e3))}_moreInfo(t){t&&this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t},bubbles:!0,composed:!0}))}};b.styles=z`
+      ${t.room?l`<span class="face-room">${t.room}</span>`:d}
+    </button>`}async _markWatered(t){let e=t.entities.mark_watered;!e||!this._hass||(await this._hass.callService("button","press",{entity_id:e}),this._watered=new Set([...this._watered,t.plant_id]),window.setTimeout(()=>{let r=new Set(this._watered);r.delete(t.plant_id),this._watered=r},3e3))}_openPlant(t){this._open=t.plant_id}_closePlant(){this._open=void 0}updated(){let t=this.renderRoot.querySelector("dialog#plant");t&&!t.open&&t.showModal()}_renderPlantWindow(){let t=this._hass,e=this._plants.find(u=>u.plant_id===this._open);if(!e)return d;let{mood:r,say:s}=J(t,e),o=e.area_id&&t.areas?.[e.area_id]?.name||"",a=this._presets.find(u=>u.key===e.preset_ref?.key),h=ct(a,t.config?.unit_system?.temperature??"\xB0C"),c=this._state(e.entities.status)?.attributes.due_since,f=Object.keys(S).filter(u=>e.entities[u]),g=this._state(e.entities.next_watering)?.state,m=r==="thirsty"?"now":g&&!["unknown","unavailable"].includes(g)?N(g,t.language):e.sources.soil_moisture?.length?"when the sensor says so":"",p=this._lastWatered(e),y=this._state(e.entities.water_amount),$=this._watered.has(e.plant_id);return l`<dialog
+      id="plant"
+      aria-labelledby="plant-title"
+      @cancel=${u=>{u.preventDefault(),this._closePlant()}}
+      @click=${u=>u.target===u.currentTarget&&this._closePlant()}
+    >
+      <div class="modal mood-${r}">
+        <button class="close" aria-label="Close" @click=${this._closePlant}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
+        <div class="m-hero">
+          <div class="m-face">${k(r)}</div>
+          <div class="m-id">
+            <h2 id="plant-title">${e.name}</h2>
+            <div class="m-sub">${[o,a?.name].filter(Boolean).join(" \xB7 ")}</div>
+            <div class="m-say">${s}</div>
+            ${r==="thirsty"&&c?l`<div class="need-since">Thirsty for ${Ct(c)}</div>`:d}
+          </div>
+        </div>
+
+        ${f.length?l`<div class="m-section">
+              <h3>Readings</h3>
+              ${f.map(u=>{let M=this._state(e.entities[u]),Rt=M?Number(M.state):NaN,le=M?.attributes.unit_of_measurement??"",Z=e.limits[u]??{},de=M?.attributes.status??"unknown",ce=Z.min!==void 0||Z.max!==void 0?`good: ${w(Z.min)}\u2013${w(Z.max)}`:"";return l`<div class="m-reading">
+                  <ha-icon icon=${at[u]??"mdi:gauge"}></ha-icon>
+                  <span>${S[u]}</span>
+                  <span class="m-range">${ce}</span>
+                  <strong class="m-${de}">${isNaN(Rt)?"\u2013":D(w(Rt),le)}</strong>
+                </div>`})}
+            </div>`:d}
+
+        <div class="m-section">
+          <h3>Watering</h3>
+          ${m?l`<div class="m-line"><ha-icon icon="mdi:calendar-clock"></ha-icon>Next: ${m}</div>`:d}
+          ${p?l`<div class="m-line"><ha-icon icon="mdi:account-check-outline"></ha-icon>${Et(p)}</div>`:d}
+          ${y&&!isNaN(Number(y.state))?l`<div class="m-line">
+                <ha-icon icon="mdi:cup-water"></ha-icon>About
+                ${D(w(Number(y.state)),y.attributes.unit_of_measurement??"")}
+                each time
+              </div>`:d}
+          ${r==="thirsty"&&e.entities.mark_watered?l`<button
+                class="water big ${$?"done":""}"
+                ?disabled=${$}
+                @click=${()=>this._markWatered(e)}
+              >
+                <ha-icon icon=${$?"mdi:check":"mdi:watering-can"}></ha-icon>
+                ${$?"Thanks!":"I watered it"}
+              </button>`:d}
+        </div>
+
+        ${h.length?l`<div class="m-section">
+              <h3>How to care for ${a?.name??e.name}</h3>
+              <ul class="m-guide">
+                ${h.map(u=>l`<li><ha-icon icon=${u.icon}></ha-icon><span>${u.text}</span></li>`)}
+              </ul>
+              ${a?.reference?l`<a class="m-source" href=${a.reference.url} target="_blank" rel="noopener noreferrer">
+                    Source: ${a.reference.title}
+                  </a>`:d}
+            </div>`:d}
+
+        <div class="m-actions">
+          <button class="text" @click=${()=>this._moreInfo(e.entities.status)}>
+            More details
+          </button>
+          <button class="primary" @click=${this._closePlant}>Close</button>
+        </div>
+      </div>
+    </dialog>`}_moreInfo(t){t&&this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t},bubbles:!0,composed:!0}))}};A.styles=U`
     :host {
       --ps-ok: var(--success-color, #43a047);
       --ps-water: var(--info-color, #039be5);
@@ -212,6 +345,35 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
       margin-top: 12px;
     }
 
+    /* notices */
+    .notices {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .notice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      --mdc-icon-size: 20px;
+    }
+    .notice.warn {
+      background: color-mix(in srgb, var(--ps-attention) 14%, transparent);
+    }
+    .notice.warn ha-icon {
+      color: var(--ps-attention);
+    }
+    .notice.info {
+      background: color-mix(in srgb, var(--ps-water) 12%, transparent);
+    }
+    .notice.info ha-icon {
+      color: var(--ps-water);
+    }
+
     /* sections */
     section {
       margin-top: 18px;
@@ -226,6 +388,23 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     }
 
     /* needs you */
+    .round {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--ps-water) 26%, transparent),
+        color-mix(in srgb, var(--ps-water) 8%, transparent)
+      );
+      --mdc-icon-size: 22px;
+    }
+    .round ha-icon {
+      color: var(--ps-water);
+    }
     .needs {
       display: flex;
       flex-direction: column;
@@ -279,7 +458,11 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     }
     .need-say {
       font-size: 0.9rem;
-      color: var(--primary-text-color);
+    }
+    .need-since {
+      font-size: 0.78rem;
+      color: var(--ps-water);
+      font-weight: 600;
     }
     .chevron {
       color: var(--ps-muted);
@@ -300,6 +483,49 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     button.water.done {
       background: var(--ps-ok);
       cursor: default;
+    }
+
+    /* driest first */
+    .driest {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dry {
+      display: grid;
+      grid-template-columns: minmax(80px, 30%) 1fr auto;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+    .dry-name {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dry-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--divider-color, rgba(0, 0, 0, 0.12));
+      overflow: hidden;
+    }
+    .dry-fill {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--ps-attention), var(--ps-water));
+    }
+    .dry.mood-thirsty .dry-fill {
+      background: var(--ps-attention);
+    }
+    .dry-value {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .dry-value small {
+      color: var(--ps-muted);
+      font-weight: 400;
     }
 
     /* faces grid */
@@ -351,9 +577,9 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     }
     .up {
       display: grid;
-      grid-template-columns: 22px auto 1fr auto;
+      grid-template-columns: 22px 1fr auto;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding: 6px 4px;
       border-radius: 8px;
       font-size: 0.9rem;
@@ -365,11 +591,17 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     .up ha-icon {
       color: var(--ps-water);
     }
+    .up-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
     .up-name {
       font-weight: 600;
     }
-    .up-room {
+    .up-meta {
       color: var(--ps-muted);
+      font-size: 0.8rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -378,48 +610,264 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
       color: var(--ps-muted);
       white-space: nowrap;
     }
-  `,y([x()],b.prototype,"_config",2),y([x()],b.prototype,"_plants",2),y([x()],b.prototype,"_error",2),y([x()],b.prototype,"_watered",2),b=y([Z("plantsistant-summary-card")],b);window.customCards=window.customCards??[];window.customCards.push({type:"plantsistant-summary-card",name:"Plantsistant summary",description:"All your plants at a glance: their moods, who needs you, and what's coming up.",preview:!0});var _e=Object.keys(R),Kt="__none__",Ae=["snake_plant","monstera","pothos","peace_lily","spider_plant","zz_plant","fiddle_leaf_fig","basil"],_=class extends w{constructor(){super(...arguments);this._plants=[];this._watered=new Set;this._entitySignature="";this._loading=!1}static getStubConfig(){return{}}static getConfigForm(){return{schema:[{name:"title",selector:{text:{}}},{name:"area",selector:{area:{}}},{name:"show_add",selector:{boolean:{}}}],computeLabel:t=>({title:"Title",area:"Only show this room",show_add:"Show the Add plant buttons"})[t.name]}}setConfig(t){this._config={show_add:!0,...t}}getCardSize(){return 2+Math.ceil(this._visiblePlants().length/2)*3}getGridOptions(){return{columns:12,min_columns:6}}set hass(t){this._hass=t;let e=ht(t);e!==this._entitySignature&&(this._entitySignature=e,this._load()),this.requestUpdate()}get hass(){return this._hass}async _load(){if(!(!this._hass||this._loading)){this._loading=!0;try{this._plants=await st(this._hass),this._error=void 0}catch(t){this._error=m[t?.code]??t?.message??String(t)}finally{this._loading=!1}}}_visiblePlants(){let t=this._config?.area;return t?this._plants.filter(e=>e.area_id===t):this._plants}_groups(){let t=this._hass?.areas??{},e=new Map;for(let r of this._visiblePlants()){let s=r.area_id??Kt;e.has(s)||e.set(s,{areaId:s,name:t[s]?.name??"No room",plants:[]}),e.get(s).plants.push(r)}for(let r of e.values())r.plants.sort((s,l)=>s.name.localeCompare(l.name));return[...e.values()].sort((r,s)=>r.name.localeCompare(s.name))}render(){if(!this._config||!this._hass)return a;let t=this._groups(),e=this._config.show_add!==!1;return d`
+
+    /* rooms */
+    .rooms {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .room-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--ps-muted) 7%, transparent);
+    }
+    .room-name {
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .room-values {
+      display: flex;
+      gap: 12px;
+      font-size: 0.9rem;
+      --mdc-icon-size: 16px;
+    }
+    .room-values ha-icon {
+      color: var(--ps-muted);
+      margin-right: 2px;
+    }
+
+    /* tip */
+    .tip {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 18px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      background: color-mix(in srgb, var(--ps-ok) 10%, transparent);
+      --mdc-icon-size: 20px;
+    }
+    .tip ha-icon {
+      color: var(--ps-ok);
+    }
+
+    /* plant window */
+    dialog {
+      border: none;
+      padding: 0;
+      border-radius: 20px;
+      width: min(460px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      background: var(--card-background-color, #fff);
+      color: var(--primary-text-color);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.5);
+    }
+    .modal {
+      --ps-mood: var(--ps-ok);
+      position: relative;
+      padding: 20px;
+      background: radial-gradient(
+          120% 70% at 0% 0%,
+          color-mix(in srgb, var(--ps-mood) 22%, transparent),
+          transparent 60%
+        );
+    }
+    .modal.mood-thirsty {
+      --ps-mood: var(--ps-water);
+    }
+    .modal.mood-too_hot,
+    .modal.mood-too_cold,
+    .modal.mood-too_wet {
+      --ps-mood: var(--ps-attention);
+    }
+    .modal.mood-sensor_issue,
+    .modal.mood-no_sensors {
+      --ps-mood: var(--ps-issue);
+    }
+    .close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--ps-muted) 14%, transparent);
+      --mdc-icon-size: 20px;
+    }
+    .m-hero {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding-right: 36px;
+    }
+    .m-face {
+      flex: 0 0 auto;
+      width: 96px;
+      height: 96px;
+      padding: 8px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--ps-mood) 18%, transparent);
+    }
+    .modal.mood-happy .m-face svg {
+      animation: bob 3s ease-in-out infinite;
+    }
+    .modal.mood-thirsty .m-face svg {
+      animation: wobble 2.4s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+    .m-id {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .m-id h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      line-height: 1.15;
+    }
+    .m-sub {
+      color: var(--ps-muted);
+      font-size: 0.85rem;
+    }
+    .m-say {
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      background: color-mix(in srgb, var(--ps-mood) 18%, transparent);
+    }
+    .m-section {
+      margin-top: 16px;
+    }
+    .m-reading,
+    .m-line {
+      display: grid;
+      grid-template-columns: 20px 1fr auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 0.9rem;
+      --mdc-icon-size: 18px;
+    }
+    .m-line {
+      grid-template-columns: 20px 1fr;
+    }
+    .m-reading ha-icon,
+    .m-line ha-icon {
+      color: var(--ps-muted);
+    }
+    .m-range {
+      color: var(--ps-muted);
+      font-size: 0.8rem;
+    }
+    .m-low,
+    .m-high {
+      color: var(--ps-attention);
+    }
+    button.water.big {
+      margin-top: 8px;
+      width: 100%;
+      justify-content: center;
+      padding: 10px;
+    }
+    .m-guide {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .m-guide li {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 8px;
+      font-size: 0.9rem;
+      --mdc-icon-size: 18px;
+    }
+    .m-guide ha-icon {
+      color: var(--ps-ok);
+      margin-top: 1px;
+    }
+    .m-source {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--ps-muted);
+    }
+    .m-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .m-actions button.text {
+      color: var(--primary-color);
+      font-weight: 600;
+      padding: 8px 12px;
+    }
+    .m-actions button.primary {
+      background: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 18px;
+    }
+  `,x([_()],A.prototype,"_config",2),x([_()],A.prototype,"_plants",2),x([_()],A.prototype,"_presets",2),x([_()],A.prototype,"_error",2),x([_()],A.prototype,"_watered",2),x([_()],A.prototype,"_open",2),A=x([rt("plantsistant-summary-card")],A);window.customCards=window.customCards??[];window.customCards.push({type:"plantsistant-summary-card",name:"Plantsistant summary",description:"All your plants at a glance: their moods, who needs you, and what's coming up.",preview:!0});var ze=Object.keys(S),he="__none__",Ne=["snake_plant","monstera","pothos","peace_lily","spider_plant","zz_plant","fiddle_leaf_fig","basil"],v=class extends F{constructor(){super(...arguments);this._plants=[];this._watered=new Set;this._info=new Set;this._presets=[];this._entitySignature="";this._loading=!1}static getStubConfig(){return{}}static getConfigForm(){return{schema:[{name:"title",selector:{text:{}}},{name:"area",selector:{area:{}}},{name:"show_add",selector:{boolean:{}}}],computeLabel:t=>({title:"Title",area:"Only show this room",show_add:"Show the Add plant buttons"})[t.name]}}setConfig(t){this._config={show_add:!0,...t}}getCardSize(){return 2+Math.ceil(this._visiblePlants().length/2)*3}getGridOptions(){return{columns:12,min_columns:6}}set hass(t){this._hass=t;let e=dt(t);e!==this._entitySignature&&(this._entitySignature=e,this._load()),this.requestUpdate()}get hass(){return this._hass}async _load(){if(!(!this._hass||this._loading)){this._loading=!0;try{this._plants=await lt(this._hass),this._presets.length||(this._presets=await pt(this._hass)),this._error=void 0}catch(t){this._error=b[t?.code]??t?.message??String(t)}finally{this._loading=!1}}}_visiblePlants(){let t=this._config?.area;return t?this._plants.filter(e=>e.area_id===t):this._plants}_groups(){let t=this._hass?.areas??{},e=new Map;for(let r of this._visiblePlants()){let s=r.area_id??he;e.has(s)||e.set(s,{areaId:s,name:t[s]?.name??"No room",plants:[]}),e.get(s).plants.push(r)}for(let r of e.values())r.plants.sort((s,o)=>s.name.localeCompare(o.name));return[...e.values()].sort((r,s)=>r.name.localeCompare(s.name))}render(){if(!this._config||!this._hass)return d;let t=this._groups(),e=this._config.show_add!==!1;return l`
       <ha-card>
         <div class="header">
           <div class="heading">
             <div class="title">${this._config.title??"Plants"}</div>
-            ${t.length?d`<div class="summary">${this._summary()}</div>`:a}
+            ${t.length?l`<div class="summary">${this._summary()}</div>`:d}
           </div>
-          ${e?d`<button class="primary" @click=${()=>this._openWizard(this._config.area)}>
+          ${e?l`<button class="primary" @click=${()=>this._openWizard(this._config.area)}>
                 <ha-icon icon="mdi:plus"></ha-icon>Add plant
-              </button>`:a}
+              </button>`:d}
         </div>
-        ${this._error?d`<div class="error">${this._error}</div>`:a}
-        ${!this._error&&t.length===0?d`<div class="empty">
-              ${E("no_sensors","big")}
+        ${this._error?l`<div class="error">${this._error}</div>`:d}
+        ${!this._error&&t.length===0?l`<div class="empty">
+              ${k("no_sensors","big")}
               <div>No plants yet.${e?" Add your first one!":""}</div>
-            </div>`:a}
-        ${t.map(r=>d`
+            </div>`:d}
+        ${t.map(r=>l`
             <section class="area">
               <div class="area-head">
                 <span>${r.name}</span>
-                ${e&&r.areaId!==Kt?d`<button
+                ${e&&r.areaId!==he?l`<button
                       class="text small"
                       title="Add a plant to ${r.name}"
                       @click=${()=>this._openWizard(r.areaId)}
                     >
                       <ha-icon icon="mdi:plus"></ha-icon>Add
-                    </button>`:a}
+                    </button>`:d}
               </div>
               <div class="grid">${r.plants.map(s=>this._renderPlant(s))}</div>
             </section>
           `)}
-        ${this._wizard?this._renderWizard():a}
+        ${this._wizard?this._renderWizard():d}
       </ha-card>
-    `}_summary(){let t=this._visiblePlants(),e={};for(let l of t){let o=this._mood(l).mood;e[o]=(e[o]??0)+1}let r=[`${t.length} plant${t.length===1?"":"s"}`];e.thirsty&&r.push(`${e.thirsty} thirsty`);let s=(e.too_hot??0)+(e.too_cold??0)+(e.too_wet??0);return s&&r.push(`${s} need${s===1?"s":""} attention`),e.sensor_issue&&r.push(`${e.sensor_issue} sensor issue`),r.length===1&&e.happy===t.length&&r.push("all happy"),r.join(" \xB7 ")}_mood(t){return it(this._hass,t)}_renderPlant(t){let e=this._hass,r=t.entities,s=r.status&&e.states[r.status]?.state||"unavailable",l=_e.filter(g=>r[g]&&e.states[r[g]]),o=this._watered.has(t.plant_id),{mood:n,say:c}=this._mood(t),p=!!t.plant_type?.update_available;return d`
-      <div class="plant mood-${n}">
+    `}_summary(){let t=this._visiblePlants(),e={};for(let o of t){let a=this._mood(o).mood;e[a]=(e[a]??0)+1}let r=[`${t.length} plant${t.length===1?"":"s"}`];e.thirsty&&r.push(`${e.thirsty} thirsty`);let s=(e.too_hot??0)+(e.too_cold??0)+(e.too_wet??0);return s&&r.push(`${s} need${s===1?"s":""} attention`),e.sensor_issue&&r.push(`${e.sensor_issue} sensor issue`),r.length===1&&e.happy===t.length&&r.push("all happy"),r.join(" \xB7 ")}_mood(t){return J(this._hass,t)}_renderPlant(t){let e=this._hass,r=t.entities,s=r.status&&e.states[r.status]?.state||"unavailable",o=ze.filter(g=>r[g]&&e.states[r[g]]),a=this._watered.has(t.plant_id),{mood:h,say:c}=this._mood(t),f=!!t.plant_type?.update_available;return l`
+      <div class="plant mood-${h}">
         <button
           class="face"
-          title=${wt[s]??s}
-          aria-label="${t.name}: ${wt[s]??s}"
+          title=${Dt[s]??s}
+          aria-label="${t.name}: ${Dt[s]??s}"
           @click=${()=>r.status&&this._moreInfo(r.status)}
         >
-          ${E(n)}
+          ${k(h)}
         </button>
         <div class="body">
           <div class="plant-head">
@@ -430,50 +878,68 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
             >
               ${t.name}
             </button>
-            ${this._config.show_add!==!1?d`<button
-                  class="icon ${p?"has-update":""}"
-                  title=${p?`Edit ${t.name} (new values available)`:`Edit ${t.name}`}
+            ${this._careFor(t).length?l`<button
+                  class="icon ${this._info.has(t.plant_id)?"active":""}"
+                  title="How to care for ${t.name}"
+                  aria-label="How to care for ${t.name}"
+                  aria-expanded=${this._info.has(t.plant_id)}
+                  @click=${()=>this._toggleInfo(t.plant_id)}
+                >
+                  <ha-icon icon="mdi:information-outline"></ha-icon>
+                </button>`:d}
+            ${this._config.show_add!==!1?l`<button
+                  class="icon ${f?"has-update":""}"
+                  title=${f?`Edit ${t.name} (new values available)`:`Edit ${t.name}`}
                   aria-label="Edit ${t.name}"
                   @click=${()=>this._openWizard(t.area_id??void 0,t)}
                 >
                   <ha-icon icon="mdi:pencil"></ha-icon>
-                </button>`:a}
+                </button>`:d}
           </div>
           <div class="say">${c}</div>
         </div>
-        ${l.length?d`<div class="metrics">
-              ${l.map(g=>this._renderMetric(t,g))}
-            </div>`:a}
+        ${this._info.has(t.plant_id)?this._renderInfo(t):d}
+        ${o.length?l`<div class="metrics">
+              ${o.map(g=>this._renderMetric(t,g))}
+            </div>`:d}
         <div class="footer">
           <span class="when">${this._wateringText(t,s)}</span>
-          ${r.mark_watered?d`<button
-                class="water ${o?"done":""}"
-                ?disabled=${o}
+          ${r.mark_watered?l`<button
+                class="water ${a?"done":""}"
+                ?disabled=${a}
                 @click=${()=>this._markWatered(t)}
               >
-                <ha-icon icon=${o?"mdi:check":"mdi:watering-can"}></ha-icon>
-                ${o?"Thanks!":"Watered"}
-              </button>`:a}
+                <ha-icon icon=${a?"mdi:check":"mdi:watering-can"}></ha-icon>
+                ${a?"Thanks!":"Watered"}
+              </button>`:d}
         </div>
       </div>
-    `}_renderMetric(t,e){let r=this._hass,s=t.entities[e],l=r.states[s],o=Number(l.state),n=l.attributes.unit_of_measurement??"",c=Wt(t.limits[e]??{},e,n),p=l.state!=="unknown"&&l.state!=="unavailable"&&!isNaN(o),g=l.attributes.status??"unknown",u=n==="%"?100:Math.max(c.max??0,(c.min??0)*2,p?o*1.2:0,1),f=Qt=>Math.min(100,Math.max(0,Qt/u*100)),$=f(c.min??0),Jt=f(c.max??u),Zt=c.min!==void 0||c.max!==void 0?`Good range: ${et(`${q(c.min)}\u2013${q(c.max)}`,n)}`:"No limits set";return d`
-      <button class="metric" title=${Zt} @click=${()=>this._moreInfo(s)}>
-        <ha-icon class="metric-icon" icon=${qt[e]??"mdi:gauge"}></ha-icon>
-        <span class="label">${R[e]}</span>
+    `}_renderMetric(t,e){let r=this._hass,s=t.entities[e],o=r.states[s],a=Number(o.state),h=o.attributes.unit_of_measurement??"",c=ie(t.limits[e]??{},e,h),f=o.state!=="unknown"&&o.state!=="unavailable"&&!isNaN(a),g=o.attributes.status??"unknown",m=h==="%"?100:Math.max(c.max??0,(c.min??0)*2,f?a*1.2:0,1),p=M=>Math.min(100,Math.max(0,M/m*100)),y=p(c.min??0),$=p(c.max??m),u=c.min!==void 0||c.max!==void 0?`Good range: ${D(`${w(c.min)}\u2013${w(c.max)}`,h)}`:"No limits set";return l`
+      <button class="metric" title=${u} @click=${()=>this._moreInfo(s)}>
+        <ha-icon class="metric-icon" icon=${at[e]??"mdi:gauge"}></ha-icon>
+        <span class="label">${S[e]}</span>
         <span class="bar" aria-hidden="true">
-          <span class="band" style="left:${$}%;width:${Math.max(Jt-$,0)}%"></span>
-          ${p?d`<span class="dot m-${g}" style="left:${f(o)}%"></span>`:a}
+          <span class="band" style="left:${y}%;width:${Math.max($-y,0)}%"></span>
+          ${f?l`<span class="dot m-${g}" style="left:${p(a)}%"></span>`:d}
         </span>
-        <span class="value m-${g}">${p?et(q(o),n):"\u2013"}</span>
+        <span class="value m-${g}">${f?D(w(a),h):"\u2013"}</span>
       </button>
-    `}_wateringText(t,e){let r=this._hass,s=t.entities,l=s.last_watered?r.states[s.last_watered]?.state:void 0,o=l&&!["unknown","unavailable"].includes(l)?`Watered ${j(l,r.language)}`:"";if(e==="needs_water")return o||"Not watered yet";let n=s.next_watering?r.states[s.next_watering]?.state:void 0;return n&&!["unknown","unavailable"].includes(n)?`Next watering ${j(n,r.language)}`:o||(t.sources.soil_moisture?.length?"The sensor decides when":"")}async _markWatered(t){let e=t.entities.mark_watered;!e||!this._hass||(await this._hass.callService("button","press",{entity_id:e}),this._watered=new Set([...this._watered,t.plant_id]),window.setTimeout(()=>{let r=new Set(this._watered);r.delete(t.plant_id),this._watered=r},3e3))}_moreInfo(t){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t},bubbles:!0,composed:!0}))}async _openWizard(t,e){if(!this._hass)return;await ve();let r=[];try{r=await this._hass.callWS({type:"plantsistant/presets/list"})}catch(l){this._error=m[l?.code]??l?.message??String(l);return}let s=e?{name:e.name,area_id:e.area_id??"",preset:e.preset_ref?.key??"",show_all:!1,sources:{...e.sources},pot_size:e.pot.size??"medium",trigger:e.watering.trigger??"sensor_or_interval",every_days:e.watering.every_days??7,amount_ml:e.watering.amount_ml??void 0,limits:structuredClone(e.limits??{})}:{name:"",area_id:t??"",preset:"",show_all:!1,sources:{}};this._wizard={mode:e?"edit":"add",plant:e,step:1,presets:r,busy:!1,data:s,query:"",typeChosen:!!e,nameTouched:!!e,confirmDelete:!1}}_closeWizard(){this._wizard=void 0}updated(){let t=this.renderRoot.querySelector("dialog#wizard");t&&!t.open&&t.showModal()}_patch(t){this._wizard&&(this._wizard={...this._wizard,...t})}_type(){let t=this._wizard;return t.presets.find(e=>e.key===t.data.preset)}_matches(){let t=this._wizard,e=t.query.trim().toLocaleLowerCase();if(!e){let s=Ae.map(o=>t.presets.find(n=>n.key===`builtin:${o}`));return[...t.presets.filter(o=>o.source==="household"),...s.filter(o=>!!o)].slice(0,8)}return t.presets.map(s=>{let l=[s.name,...s.aliases??[]].map(n=>n.toLocaleLowerCase()),o=l.some(n=>n.startsWith(e))?0:l.some(n=>n.split(/[\s(-]+/).some(c=>c.startsWith(e)))?1:l.some(n=>n.includes(e))?2:-1;return{p:s,score:o}}).filter(s=>s.score>=0).sort((s,l)=>s.score-l.score||s.p.name.localeCompare(l.p.name)).slice(0,8).map(s=>s.p)}_chooseType(t){let e=this._wizard,r=t?.routines?.[0],s={...e.data,preset:t?.key??""};(!e.nameTouched||!String(e.data.name??"").trim())&&(s.name=t?.name??""),t&&(s.trigger=r?.trigger??"sensor_or_interval",s.every_days=r?.every_days??7),s.limits=structuredClone(t?.limits??{}),this._patch({data:s,typeChosen:!0,query:"",error:void 0})}_renderTypePicker(){let t=this._wizard,e=this._type();if(t.typeChosen)return d`
+    `}_wateringText(t,e){let r=this._hass,s=t.entities,o=s.last_watered?r.states[s.last_watered]?.state:void 0,a=o&&!["unknown","unavailable"].includes(o)?`Watered ${N(o,r.language)}`:"";if(e==="needs_water")return a||"Not watered yet";let h=s.next_watering?r.states[s.next_watering]?.state:void 0;return h&&!["unknown","unavailable"].includes(h)?`Next watering ${N(h,r.language)}`:a||(t.sources.soil_moisture?.length?"The sensor decides when":"")}_typeOf(t){let e=t.preset_ref?.key;return e?this._presets.find(r=>r.key===e):void 0}_careFor(t){return ct(this._typeOf(t),this._hass?.config?.unit_system?.temperature??"\xB0C")}_toggleInfo(t){let e=new Set(this._info);e.has(t)?e.delete(t):e.add(t),this._info=e}_renderInfo(t){let e=this._typeOf(t);return l`<div class="info" role="note">
+      <div class="info-title">How to care for ${e?.name??t.name}</div>
+      <ul>
+        ${this._careFor(t).map(r=>l`<li><ha-icon icon=${r.icon}></ha-icon><span>${r.text}</span></li>`)}
+      </ul>
+      ${e?.reference?l`<a class="source" href=${e.reference.url} target="_blank" rel="noopener noreferrer">
+            Source: ${e.reference.title}
+          </a>`:d}
+    </div>`}async _markWatered(t){let e=t.entities.mark_watered;!e||!this._hass||(await this._hass.callService("button","press",{entity_id:e}),this._watered=new Set([...this._watered,t.plant_id]),window.setTimeout(()=>{let r=new Set(this._watered);r.delete(t.plant_id),this._watered=r},3e3))}_moreInfo(t){this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t},bubbles:!0,composed:!0}))}async _openWizard(t,e){if(!this._hass)return;await Me();let r=[];try{r=await this._hass.callWS({type:"plantsistant/presets/list"})}catch(o){this._error=b[o?.code]??o?.message??String(o);return}let s=e?{name:e.name,area_id:e.area_id??"",preset:e.preset_ref?.key??"",show_all:!1,sources:{...e.sources},pot_size:e.pot.size??"medium",trigger:e.watering.trigger??"sensor_or_interval",every_days:e.watering.every_days??7,amount_ml:e.watering.amount_ml??void 0,limits:structuredClone(e.limits??{})}:{name:"",area_id:t??"",preset:"",show_all:!1,sources:{}};this._wizard={mode:e?"edit":"add",plant:e,step:1,presets:r,busy:!1,data:s,query:"",typeChosen:!!e,nameTouched:!!e,confirmDelete:!1}}_closeWizard(){this._wizard=void 0}updated(){let t=this.renderRoot.querySelector("dialog#wizard");t&&!t.open&&t.showModal()}_patch(t){this._wizard&&(this._wizard={...this._wizard,...t})}_type(){let t=this._wizard;return t.presets.find(e=>e.key===t.data.preset)}_matches(){let t=this._wizard,e=t.query.trim().toLocaleLowerCase();if(!e){let s=Ne.map(a=>t.presets.find(h=>h.key===`builtin:${a}`));return[...t.presets.filter(a=>a.source==="household"),...s.filter(a=>!!a)].slice(0,8)}return t.presets.map(s=>{let o=[s.name,...s.aliases??[]].map(h=>h.toLocaleLowerCase()),a=o.some(h=>h.startsWith(e))?0:o.some(h=>h.split(/[\s(-]+/).some(c=>c.startsWith(e)))?1:o.some(h=>h.includes(e))?2:-1;return{p:s,score:a}}).filter(s=>s.score>=0).sort((s,o)=>s.score-o.score||s.p.name.localeCompare(o.p.name)).slice(0,8).map(s=>s.p)}_chooseType(t){let e=this._wizard,r=t?.routines?.[0],s={...e.data,preset:t?.key??""};(!e.nameTouched||!String(e.data.name??"").trim())&&(s.name=t?.name??""),t&&(s.trigger=r?.trigger??"sensor_or_interval",s.every_days=r?.every_days??7),s.limits=structuredClone(t?.limits??{}),this._patch({data:s,typeChosen:!0,query:"",error:void 0})}_renderTypePicker(){let t=this._wizard,e=this._type();if(t.typeChosen)return l`
         <div class="field-label">Plant type</div>
         <div class="type-chosen">
           <ha-icon icon=${e?.icon??"mdi:sprout"}></ha-icon>
           <span>${e?e.label??e.name:"Other / not sure"}</span>
           <button class="text" @click=${()=>this._patch({typeChosen:!1})}>Change</button>
         </div>
-      `;let r=this._matches();return d`
+      `;let r=this._matches();return l`
       <label class="field-label" for="type-search">Plant type</label>
       <input
         id="type-search"
@@ -486,17 +952,17 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
         @keydown=${s=>{s.key==="Enter"&&r.length&&(s.preventDefault(),this._chooseType(r[0]))}}
       />
       <div class="results" role="listbox" aria-label="Plant types">
-        ${t.query.trim()?a:d`<div class="results-hint">Popular</div>`}
-        ${r.map(s=>d`<button role="option" class="result" @click=${()=>this._chooseType(s)}>
+        ${t.query.trim()?d:l`<div class="results-hint">Popular</div>`}
+        ${r.map(s=>l`<button role="option" class="result" @click=${()=>this._chooseType(s)}>
             <ha-icon icon=${s.icon??"mdi:sprout"}></ha-icon>${s.label??s.name}
           </button>`)}
-        ${t.query.trim()&&!r.length?d`<div class="results-hint">No match. Pick "Other / not sure" and set the
-              watering yourself.</div>`:a}
+        ${t.query.trim()&&!r.length?l`<div class="results-hint">No match. Pick "Other / not sure" and set the
+              watering yourself.</div>`:d}
         <button role="option" class="result other" @click=${()=>this._chooseType(void 0)}>
           <ha-icon icon="mdi:help-circle-outline"></ha-icon>Other / not sure
         </button>
       </div>
-    `}_schema(){let t=this._wizard;if(t.step===1)return[{name:"name",required:!0,selector:{text:{}}},{name:"area_id",required:!0,selector:{area:{}}}];if(t.step===2){let r=c=>({name:c.key,selector:{entity:{multiple:!0,exclude_entities:c.exclude,filter:t.data.show_all?{domain:"sensor"}:{domain:"sensor",device_class:c.device_class}}}}),s=t.form?.metrics??[],l=s.filter(c=>c.key==="soil_moisture"),o=s.filter(c=>c.key!=="soil_moisture"),n=o.some(c=>(t.data.sources?.[c.key]??[]).length);return[...l.map(r),{type:"expandable",name:"more",title:"More sensors",expanded:n||t.data.show_all,flatten:!0,schema:[...o.map(r),{name:"show_all",selector:{boolean:{}}}]}]}return[{name:"pot_size",required:!0,selector:{select:{mode:"dropdown",options:Object.keys(t.form?.pot_sizes??_t).map(r=>({value:r,label:_t[r]??r}))}}},{type:"expandable",name:"advanced",title:"Watering (advanced)",expanded:!1,flatten:!0,schema:[{name:"trigger",required:!0,selector:{select:{mode:"dropdown",options:(t.form?.triggers??Object.keys(At)).map(r=>({value:r,label:At[r]??r}))}}},{name:"every_days",required:!0,selector:{number:{min:1,max:365,step:1,mode:"box",unit_of_measurement:"days"}}},{name:"amount_ml",selector:{number:{min:1,max:1e5,step:10,mode:"box",unit_of_measurement:"ml"}}}]},...this._limitsSchema()]}_limitsSchema(){let t=this._wizard,e=(t.form?.metrics??[]).filter(s=>(t.data.sources?.[s.key]??[]).length>0);return e.length?[{type:"expandable",name:"limits",title:"Limits (advanced)",expanded:!1,flatten:!0,schema:e.flatMap(s=>(s.key==="co2"?["max"]:["min","max"]).map(l=>({name:`${s.key}_${l}`,selector:{number:{mode:"box",step:s.key.includes("temperature")||s.key==="soil_ph"?.5:1,unit_of_measurement:Vt(s.key,s.unit,this._tempUnit())}}})))}]:[]}_tempUnit(){return this._hass?.config?.unit_system?.temperature??"\xB0C"}_formData(){let t=this._wizard;if(t.step===2)return{show_all:t.data.show_all,...t.data.sources};if(t.step===3){let e={...t.data};for(let[r,s]of Object.entries(t.data.limits??{}))for(let l of["min","max"])s[l]!==void 0&&(e[`${r}_${l}`]=jt(r,s[l],this._tempUnit()));return e}return t.data}_valueChanged(t){let e=this._wizard;if(!e)return;let r={...t.detail.value};if(e.step===2){let{show_all:o,...n}=r;this._patch({data:{...e.data,show_all:!!o,sources:n},error:void 0});return}let s=e.nameTouched||e.step===1&&r.name!==e.data.name,l={...e.data};if(e.step===3){let o=structuredClone(e.data.limits??{});for(let[n,c]of Object.entries(r)){let p=/^(.+)_(min|max)$/.exec(n);if(!p||!(p[1]in R))continue;delete r[n];let[,g,u]=p,f={...o[g]??{}};c==null||c===""?delete f[u]:f[u]=Gt(g,Number(c),this._tempUnit()),o[g]=f}l.limits=o}this._patch({data:{...l,...r},nameTouched:s,error:void 0})}async _next(){let t=this._wizard;t&&(t.step<3?await this._goto(t.step+1):await this._save())}async _goto(t){let e=this._wizard;if(!(!e||!this._hass||t===e.step)){if(t===1)return this._patch({step:t,error:void 0});if(!String(e.data.name??"").trim())return this._patch({step:1,error:m.name_required});if(!e.data.area_id)return this._patch({step:1,error:m.area_required});if(e.form&&e.formArea===e.data.area_id)return this._patch({step:t,error:void 0});this._patch({busy:!0});try{let r=await this._hass.callWS({type:"plantsistant/plant/form",area_id:e.data.area_id,...e.plant?{plant_id:e.plant.plant_id}:{}});this._patch({step:t,form:r,formArea:e.data.area_id,busy:!1,error:void 0,data:{...e.data,sources:this._sourcesFor(r),...this._wateringDefaults()}})}catch(r){this._patch({busy:!1,error:m[r?.code]??r?.message??String(r)})}}}_sourcesFor(t){let e=this._wizard;if(!e.plant)return{...t.suggested};if(e.data.area_id===e.plant.area_id)return{...e.data.sources};let r={};for(let s of t.metrics){let l=e.data.sources?.[s.key]??[],o=s.group==="soil"?l:t.suggested[s.key]??[];o.length&&(r[s.key]=o)}return r}_wateringDefaults(){let t=this._wizard,e=this._type()?.routines?.[0];return{pot_size:t.data.pot_size??"medium",trigger:t.data.trigger??e?.trigger??"sensor_or_interval",every_days:t.data.every_days??e?.every_days??7}}_back(){let t=this._wizard;t&&(t.step===1?this._closeWizard():this._patch({step:t.step-1,error:void 0}))}async _save(){let t=this._wizard;if(!String(t.data.name??"").trim())return this._patch({step:1,error:m.name_required});this._patch({busy:!0,error:void 0});let e=Object.fromEntries(Object.entries(t.data.sources??{}).filter(([,s])=>Array.isArray(s)&&s.length)),r={name:String(t.data.name).trim(),area_id:t.data.area_id,preset:t.data.preset||null,...this._wateringDefaults(),every_days:Number(this._wateringDefaults().every_days),amount_ml:t.data.amount_ml?Number(t.data.amount_ml):null,limits:t.data.limits??{}};try{t.plant?await this._hass.callWS({type:"plantsistant/plant/update",plant_id:t.plant.plant_id,...r,...t.form?{sources:e}:{}}):await this._hass.callWS({type:"plantsistant/plant/create",...r,sources:e}),this._closeWizard(),this._load()}catch(s){let l=s?.code==="sensor_in_use"||s?.code==="own_entity"?2:t.step;this._patch({busy:!1,step:l,error:m[s?.code]??s?.message??String(s)})}}_renderReloadNotice(t){let e=this._wizard;return e.confirmReload?d`<div class="notice" role="alert">
+    `}_schema(){let t=this._wizard;if(t.step===1)return[{name:"name",required:!0,selector:{text:{}}},{name:"area_id",required:!0,selector:{area:{}}}];if(t.step===2){let r=c=>({name:c.key,selector:{entity:{multiple:!0,exclude_entities:c.exclude,filter:t.data.show_all?{domain:"sensor"}:{domain:"sensor",device_class:c.device_class}}}}),s=t.form?.metrics??[],o=s.filter(c=>c.key==="soil_moisture"),a=s.filter(c=>c.key!=="soil_moisture"),h=a.some(c=>(t.data.sources?.[c.key]??[]).length);return[...o.map(r),{type:"expandable",name:"more",title:"More sensors",expanded:h||t.data.show_all,flatten:!0,schema:[...a.map(r),{name:"show_all",selector:{boolean:{}}}]}]}return[{name:"pot_size",required:!0,selector:{select:{mode:"dropdown",options:Object.keys(t.form?.pot_sizes??kt).map(r=>({value:r,label:kt[r]??r}))}}},{type:"expandable",name:"advanced",title:"Watering (advanced)",expanded:!1,flatten:!0,schema:[{name:"trigger",required:!0,selector:{select:{mode:"dropdown",options:(t.form?.triggers??Object.keys(St)).map(r=>({value:r,label:St[r]??r}))}}},{name:"every_days",required:!0,selector:{number:{min:1,max:365,step:1,mode:"box",unit_of_measurement:"days"}}},{name:"amount_ml",selector:{number:{min:1,max:1e5,step:10,mode:"box",unit_of_measurement:"ml"}}}]},...this._limitsSchema()]}_limitsSchema(){let t=this._wizard,e=(t.form?.metrics??[]).filter(s=>(t.data.sources?.[s.key]??[]).length>0);return e.length?[{type:"expandable",name:"limits",title:"Limits (advanced)",expanded:!1,flatten:!0,schema:e.flatMap(s=>(s.key==="co2"?["max"]:["min","max"]).map(o=>({name:`${s.key}_${o}`,selector:{number:{mode:"box",step:s.key.includes("temperature")||s.key==="soil_ph"?.5:1,unit_of_measurement:ne(s.key,s.unit,this._tempUnit())}}})))}]:[]}_tempUnit(){return this._hass?.config?.unit_system?.temperature??"\xB0C"}_formData(){let t=this._wizard;if(t.step===2)return{show_all:t.data.show_all,...t.data.sources};if(t.step===3){let e={...t.data};for(let[r,s]of Object.entries(t.data.limits??{}))for(let o of["min","max"])s[o]!==void 0&&(e[`${r}_${o}`]=re(r,s[o],this._tempUnit()));return e}return t.data}_valueChanged(t){let e=this._wizard;if(!e)return;let r={...t.detail.value};if(e.step===2){let{show_all:a,...h}=r;this._patch({data:{...e.data,show_all:!!a,sources:h},error:void 0});return}let s=e.nameTouched||e.step===1&&r.name!==e.data.name,o={...e.data};if(e.step===3){let a=structuredClone(e.data.limits??{});for(let[h,c]of Object.entries(r)){let f=/^(.+)_(min|max)$/.exec(h);if(!f||!(f[1]in S))continue;delete r[h];let[,g,m]=f,p={...a[g]??{}};c==null||c===""?delete p[m]:p[m]=se(g,Number(c),this._tempUnit()),a[g]=p}o.limits=a}this._patch({data:{...o,...r},nameTouched:s,error:void 0})}async _next(){let t=this._wizard;t&&(t.step<3?await this._goto(t.step+1):await this._save())}async _goto(t){let e=this._wizard;if(!(!e||!this._hass||t===e.step)){if(t===1)return this._patch({step:t,error:void 0});if(!String(e.data.name??"").trim())return this._patch({step:1,error:b.name_required});if(!e.data.area_id)return this._patch({step:1,error:b.area_required});if(e.form&&e.formArea===e.data.area_id)return this._patch({step:t,error:void 0});this._patch({busy:!0});try{let r=await this._hass.callWS({type:"plantsistant/plant/form",area_id:e.data.area_id,...e.plant?{plant_id:e.plant.plant_id}:{}});this._patch({step:t,form:r,formArea:e.data.area_id,busy:!1,error:void 0,data:{...e.data,sources:this._sourcesFor(r),...this._wateringDefaults()}})}catch(r){this._patch({busy:!1,error:b[r?.code]??r?.message??String(r)})}}}_sourcesFor(t){let e=this._wizard;if(!e.plant)return{...t.suggested};if(e.data.area_id===e.plant.area_id)return{...e.data.sources};let r={};for(let s of t.metrics){let o=e.data.sources?.[s.key]??[],a=s.group==="soil"?o:t.suggested[s.key]??[];a.length&&(r[s.key]=a)}return r}_wateringDefaults(){let t=this._wizard,e=this._type()?.routines?.[0];return{pot_size:t.data.pot_size??"medium",trigger:t.data.trigger??e?.trigger??"sensor_or_interval",every_days:t.data.every_days??e?.every_days??7}}_back(){let t=this._wizard;t&&(t.step===1?this._closeWizard():this._patch({step:t.step-1,error:void 0}))}async _save(){let t=this._wizard;if(!String(t.data.name??"").trim())return this._patch({step:1,error:b.name_required});this._patch({busy:!0,error:void 0});let e=Object.fromEntries(Object.entries(t.data.sources??{}).filter(([,s])=>Array.isArray(s)&&s.length)),r={name:String(t.data.name).trim(),area_id:t.data.area_id,preset:t.data.preset||null,...this._wateringDefaults(),every_days:Number(this._wateringDefaults().every_days),amount_ml:t.data.amount_ml?Number(t.data.amount_ml):null,limits:t.data.limits??{}};try{t.plant?await this._hass.callWS({type:"plantsistant/plant/update",plant_id:t.plant.plant_id,...r,...t.form?{sources:e}:{}}):await this._hass.callWS({type:"plantsistant/plant/create",...r,sources:e}),this._closeWizard(),this._load()}catch(s){let o=s?.code==="sensor_in_use"||s?.code==="own_entity"?2:t.step;this._patch({busy:!1,step:o,error:b[s?.code]??s?.message??String(s)})}}_renderReloadNotice(t){let e=this._wizard;return e.confirmReload?l`<div class="notice" role="alert">
         <ha-icon icon="mdi:restore"></ha-icon>
         <p>
           Replace this plant's limits and watering with the latest ${t.name} values? Its
@@ -509,10 +975,10 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
             Reload config
           </button>
         </div>
-      </div>`:d`<div class="notice ${t.update_available?"":"quiet"}">
+      </div>`:l`<div class="notice ${t.update_available?"":"quiet"}">
       <ha-icon icon=${t.update_available?"mdi:new-box":"mdi:information-outline"}></ha-icon>
       <p>
-        ${t.update_available?d`<strong>New ${t.name} values are available.</strong> `:a}
+        ${t.update_available?l`<strong>New ${t.name} values are available.</strong> `:d}
         Plantsistant never changes your plants by itself: when new plant values are released,
         you choose whether to load them, so your own adjustments are never wiped.
         <strong>Reload config</strong> loads the latest ${t.name} values into this plant.
@@ -522,7 +988,7 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
           Reload config
         </button>
       </div>
-    </div>`}async _reloadType(){let t=this._wizard;if(t.plant){this._patch({busy:!0,error:void 0});try{await this._hass.callWS({type:"plantsistant/plant/reload_type",plant_id:t.plant.plant_id}),this._closeWizard(),this._load()}catch(e){this._patch({busy:!1,error:m[e?.code]??e?.message??String(e)})}}}async _delete(){let t=this._wizard;if(t.plant){this._patch({busy:!0,error:void 0});try{await this._hass.callWS({type:"plantsistant/plant/delete",plant_id:t.plant.plant_id}),this._closeWizard(),this._load()}catch(e){this._patch({busy:!1,error:m[e?.code]??e?.message??String(e)})}}}_hint(){let t=this._wizard;if(t.step===1)return t.plant?"Change anything on these tabs, then Save. Sensors are on the Sensors tab.":"Pick the kind of plant: it fills in how much and how often to water.";if(t.step===2){let l=!t.plant&&Object.values(t.form?.suggested??{}).some(n=>n.length),o=this._hass?.areas?.[t.data.area_id]?.name??"this room";return l?`Sensors found in ${o} were filled in. No sensor? Leave it empty: the plant still gets reminders.`:"Pick the soil sensor in this plant's pot. No sensor? Leave it empty: the plant still gets reminders."}let e=this._type(),r=Number(this._wateringDefaults().every_days),s=`Without a moisture reading, it is watered about every ${r} day${r===1?"":"s"}.`;return e?.notes?`${e.name}: ${e.notes} ${s}`:s}_renderWizard(){let t=this._wizard,e=t.mode==="edit",r=e?{1:`Edit ${t.plant.name}`,2:`Edit ${t.plant.name}`,3:`Edit ${t.plant.name}`}:{1:"Add a plant",2:"Sensors",3:"Pot and watering"};return d`
+    </div>`}async _reloadType(){let t=this._wizard;if(t.plant){this._patch({busy:!0,error:void 0});try{await this._hass.callWS({type:"plantsistant/plant/reload_type",plant_id:t.plant.plant_id}),this._closeWizard(),this._load()}catch(e){this._patch({busy:!1,error:b[e?.code]??e?.message??String(e)})}}}async _delete(){let t=this._wizard;if(t.plant){this._patch({busy:!0,error:void 0});try{await this._hass.callWS({type:"plantsistant/plant/delete",plant_id:t.plant.plant_id}),this._closeWizard(),this._load()}catch(e){this._patch({busy:!1,error:b[e?.code]??e?.message??String(e)})}}}_hint(){let t=this._wizard;if(t.step===1)return t.plant?"Change anything on these tabs, then Save. Sensors are on the Sensors tab.":"Pick the kind of plant: it fills in how much and how often to water.";if(t.step===2){let o=!t.plant&&Object.values(t.form?.suggested??{}).some(h=>h.length),a=this._hass?.areas?.[t.data.area_id]?.name??"this room";return o?`Sensors found in ${a} were filled in. No sensor? Leave it empty: the plant still gets reminders.`:"Pick the soil sensor in this plant's pot. No sensor? Leave it empty: the plant still gets reminders."}let e=this._type(),r=Number(this._wateringDefaults().every_days),s=`Without a moisture reading, it is watered about every ${r} day${r===1?"":"s"}.`;return e?.notes?`${e.name}: ${e.notes} ${s}`:s}_renderWizard(){let t=this._wizard,e=t.mode==="edit",r=e?{1:`Edit ${t.plant.name}`,2:`Edit ${t.plant.name}`,3:`Edit ${t.plant.name}`}:{1:"Add a plant",2:"Sensors",3:"Pot and watering"};return l`
       <dialog
         id="wizard"
         aria-labelledby="wizard-title"
@@ -532,46 +998,46 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
         <div class="dialog">
           <div class="dialog-head">
             <h2 id="wizard-title">${r[t.step]}</h2>
-            ${e?a:d`<span class="step">Step ${t.step} of 3</span>`}
+            ${e?d:l`<span class="step">Step ${t.step} of 3</span>`}
           </div>
-          ${e&&t.plant?.plant_type?this._renderReloadNotice(t.plant.plant_type):a}
-          ${e?d`<div class="tabs" role="tablist">
-                ${[[1,"Plant"],[2,"Sensors"],[3,"Pot & watering"]].map(([s,l])=>d`<button
+          ${e&&t.plant?.plant_type?this._renderReloadNotice(t.plant.plant_type):d}
+          ${e?l`<div class="tabs" role="tablist">
+                ${[[1,"Plant"],[2,"Sensors"],[3,"Pot & watering"]].map(([s,o])=>l`<button
                       role="tab"
                       class="tab ${t.step===s?"active":""}"
                       aria-selected=${t.step===s}
                       ?disabled=${t.busy}
                       @click=${()=>this._goto(s)}
                     >
-                      ${l}
+                      ${o}
                     </button>`)}
-              </div>`:a}
+              </div>`:d}
           <p class="hint">${this._hint()}</p>
-          ${t.error?d`<div class="error" role="alert">${t.error}</div>`:a}
-          ${t.step===1?this._renderTypePicker():a}
+          ${t.error?l`<div class="error" role="alert">${t.error}</div>`:d}
+          ${t.step===1?this._renderTypePicker():d}
           <ha-form
             .hass=${this._hass}
             .data=${this._formData()}
             .schema=${this._schema()}
-            .computeLabel=${s=>s.title??Yt[s.name]??s.name}
+            .computeLabel=${s=>s.title??oe[s.name]??s.name}
             @value-changed=${this._valueChanged}
           ></ha-form>
-          ${t.confirmDelete?d`<div class="confirm" role="alert">
+          ${t.confirmDelete?l`<div class="confirm" role="alert">
                 <span>Delete ${t.plant.name}? Its history and reminders go too.</span>
                 <button class="text" @click=${()=>this._patch({confirmDelete:!1})}>
                   Keep
                 </button>
                 <button class="danger" ?disabled=${t.busy} @click=${this._delete}>Delete</button>
-              </div>`:d`<div class="actions">
-                ${e&&t.step===1?d`<button
+              </div>`:l`<div class="actions">
+                ${e&&t.step===1?l`<button
                       class="text danger-text"
                       @click=${()=>this._patch({confirmDelete:!0})}
                     >
                       Delete plant
-                    </button>`:a}
+                    </button>`:d}
                 <span class="spacer"></span>
-                ${e?d`<button class="text" @click=${this._closeWizard}>Cancel</button>
-                      <button class="primary" ?disabled=${t.busy} @click=${this._save}>Save</button>`:d`<button class="text" @click=${this._back}>
+                ${e?l`<button class="text" @click=${this._closeWizard}>Cancel</button>
+                      <button class="primary" ?disabled=${t.busy} @click=${this._save}>Save</button>`:l`<button class="text" @click=${this._back}>
                         ${t.step===1?"Cancel":"Back"}
                       </button>
                       <button class="primary" ?disabled=${t.busy} @click=${this._next}>
@@ -580,7 +1046,7 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
               </div>`}
         </div>
       </dialog>
-    `}};_.styles=z`
+    `}};v.styles=U`
     :host {
       --ps-ok: var(--success-color, #43a047);
       --ps-water: var(--info-color, #039be5);
@@ -679,12 +1145,13 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 12px;
+      align-items: start;
     }
     .plant {
       --ps-mood: var(--ps-ok);
       display: grid;
       grid-template-columns: 76px 1fr;
-      grid-template-areas: "face body" "metrics metrics" "footer footer";
+      grid-template-areas: "face body" "info info" "metrics metrics" "footer footer";
       column-gap: 12px;
       row-gap: 10px;
       padding: 12px;
@@ -880,6 +1347,59 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
     button.water.done {
       background: var(--ps-ok);
       cursor: default;
+    }
+    button.icon.active {
+      color: var(--primary-color);
+    }
+    .info {
+      grid-area: info;
+      position: relative;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--primary-color) 9%, var(--card-background-color, #fff));
+      border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+      font-size: 0.85rem;
+    }
+    .info::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      right: 46px;
+      width: 12px;
+      height: 12px;
+      background: inherit;
+      border-left: inherit;
+      border-top: inherit;
+      transform: rotate(45deg);
+    }
+    .info-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .info ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .info li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 8px;
+      align-items: start;
+      --mdc-icon-size: 16px;
+    }
+    .info li ha-icon {
+      color: var(--primary-color);
+      margin-top: 1px;
+    }
+    .info .source {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ps-muted);
     }
     button.icon.has-update {
       position: relative;
@@ -1079,4 +1599,4 @@ var Xt=Object.defineProperty;var te=Object.getOwnPropertyDescriptor;var y=(h,i,t
       flex: 1;
       font-weight: 500;
     }
-  `,y([x()],_.prototype,"_config",2),y([x()],_.prototype,"_plants",2),y([x()],_.prototype,"_error",2),y([x()],_.prototype,"_wizard",2),y([x()],_.prototype,"_watered",2),_=y([Z("plantsistant-card")],_);async function ve(){if(!customElements.get("ha-form")){try{await(await(await window.loadCardHelpers?.())?.createCardElement({type:"entities",entities:[]}))?.constructor?.getConfigElement?.()}catch{}await Promise.race([customElements.whenDefined("ha-form"),new Promise(h=>window.setTimeout(h,3e3))])}}window.customCards=window.customCards??[];window.customCards.push({type:"plantsistant-card",name:"Plantsistant",description:"Your plants by room: readings, watering and an Add plant button.",preview:!0});console.info("%c PLANTSISTANT-CARD ","background:#2f9e5f;color:#fff");export{_ as PlantsistantCard};
+  `,x([_()],v.prototype,"_config",2),x([_()],v.prototype,"_plants",2),x([_()],v.prototype,"_error",2),x([_()],v.prototype,"_wizard",2),x([_()],v.prototype,"_watered",2),x([_()],v.prototype,"_info",2),x([_()],v.prototype,"_presets",2),v=x([rt("plantsistant-card")],v);async function Me(){if(!customElements.get("ha-form")){try{await(await(await window.loadCardHelpers?.())?.createCardElement({type:"entities",entities:[]}))?.constructor?.getConfigElement?.()}catch{}await Promise.race([customElements.whenDefined("ha-form"),new Promise(n=>window.setTimeout(n,3e3))])}}window.customCards=window.customCards??[];window.customCards.push({type:"plantsistant-card",name:"Plantsistant",description:"Your plants by room: readings, watering and an Add plant button.",preview:!0});console.info("%c PLANTSISTANT-CARD ","background:#2f9e5f;color:#fff");export{v as PlantsistantCard};

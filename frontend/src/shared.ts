@@ -4,7 +4,7 @@ import { html, type TemplateResult } from "lit";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 
 import { MOODS } from "./moods";
-import type { HomeAssistant, Limits, Plant } from "./types";
+import type { HomeAssistant, Limits, Plant, Preset } from "./types";
 
 export function fmt(v: number | undefined): string {
   if (v === undefined || isNaN(v)) return "";
@@ -155,4 +155,104 @@ export function entitySignature(hass: HomeAssistant): string {
     .map((e) => e.entity_id)
     .sort()
     .join(",");
+}
+
+// --- plain-language care guide (info bubble) ------------------------------------------
+// Turns the published care codes of a plant type (see presets.json "scales": University
+// of Georgia codes) into short instructions.
+
+const LIGHT_WORDS: Record<string, string> = {
+  "1": "full sun (4+ hours of direct sun)",
+  "2": "bright light without direct sun",
+  "3": "medium light, a few metres from a window",
+  "4": "low light",
+};
+const TEMP_C: Record<string, [number, number]> = { "1": [10, 18], "2": [18, 24], "3": [21, 29] };
+const HUMIDITY_WORDS: Record<string, string> = {
+  "1": "Likes humid air (50%+): group plants together or use a humidifier.",
+  "1-2": "Likes fairly humid air (40%+).",
+  "2": "Normal indoor humidity is fine.",
+  "2-3": "Copes with dry air.",
+  "3": "Happy in dry air.",
+};
+const WATER_WORDS: Record<string, string> = {
+  "1": "Keep the soil moist; don't let it dry out.",
+  "1-2": "Keep it lightly moist; water when the surface starts to dry.",
+  "2": "Water when the surface of the soil has dried.",
+  "2-3": "Let the top part of the soil dry out before watering.",
+  "3": "Let the soil get fairly dry before watering.",
+};
+
+function codes(value: string): number[] {
+  const [a, b] = value.split("-").map(Number);
+  const lo = Math.min(a, b ?? a);
+  const hi = Math.max(a, b ?? a);
+  return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+}
+
+export interface CareLine {
+  icon: string;
+  text: string;
+}
+
+/** Plain-language care instructions for a plant type, or [] when it has no care codes. */
+export function careGuide(preset: Preset | undefined, tempUnit: string): CareLine[] {
+  const care = preset?.care;
+  if (!care) return [];
+  const lines: CareLine[] = [];
+
+  const light = codes(care.light);
+  const best = LIGHT_WORDS[String(light[0])];
+  const copes = LIGHT_WORDS[String(light[light.length - 1])];
+  lines.push({
+    icon: "mdi:white-balance-sunny",
+    text:
+      light.length > 1
+        ? `Best in ${best}; copes with ${copes}.`
+        : `Needs ${best}.`,
+  });
+
+  const water = WATER_WORDS[care.water];
+  const routine = preset?.routines?.[0];
+  if (water) {
+    lines.push({
+      icon: "mdi:watering-can",
+      text: routine
+        ? `${water} Without a sensor: about every ${routine.every_days} days.`
+        : water,
+    });
+  }
+
+  const temps = codes(care.temperature).map((c) => TEMP_C[String(c)]).filter(Boolean);
+  if (temps.length) {
+    const night = Math.min(...temps.map((t) => t[0]));
+    const day = Math.max(...temps.map((t) => t[1]));
+    const show = (c: number) =>
+      tempUnit === "°F" ? `${Math.round((c * 9) / 5 + 32)} °F` : `${c} °C`;
+    lines.push({
+      icon: "mdi:thermometer",
+      text: `Likes about ${show(night)} at night and ${show(day)} by day; avoid cold draughts.`,
+    });
+  }
+
+  if (HUMIDITY_WORDS[care.humidity]) {
+    lines.push({ icon: "mdi:water-percent", text: HUMIDITY_WORDS[care.humidity] });
+  }
+  if (preset?.notes) lines.push({ icon: "mdi:lightbulb-on-outline", text: preset.notes });
+  return lines;
+}
+
+/** "2 days", "5 hours", "20 minutes" since a time. */
+export function durationSince(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 36) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
+/** Load the plant types (for tips and info bubbles). */
+export async function loadPresets(hass: HomeAssistant): Promise<Preset[]> {
+  return hass.callWS<Preset[]>({ type: "plantsistant/presets/list" });
 }

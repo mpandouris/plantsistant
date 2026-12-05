@@ -49,7 +49,10 @@ async def test_create_plant_as_non_admin(
     msg = await client.receive_json()
     assert msg["success"]
     [listed] = msg["result"]
-    assert {k: v for k, v in listed.items() if k not in ("entities", "plant_type")} == expected
+    assert {
+        k: v for k, v in listed.items() if k not in ("entities", "plant_type", "batteries")
+    } == expected
+    assert listed["batteries"] == []
     assert listed["plant_type"] is None  # created without a plant type
     # the card reads live values from these entities
     assert set(listed["entities"]) == {
@@ -428,3 +431,21 @@ async def test_reload_config(
 
     msg = await _send(client, type="plantsistant/plants/list")
     assert msg["result"][0]["plant_type"]["update_available"] is False
+
+
+async def test_sensor_batteries_listed(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The battery of a plant's soil sensor device is listed (for low-battery warnings)."""
+    sensors = SensorFactory(hass)
+    soil = sensors.device("Soil sensor", area_id=office.id)
+    probe = sensors.sensor("probe_1", "moisture", "%", 40, device=soil)
+    battery = sensors.sensor("probe_1_battery", "battery", "%", 12, device=soil)
+    client = await hass_ws_client(hass)
+    await _create(client, name="Spiky", area_id=office.id, sources={"soil_moisture": [probe]})
+    await hass.async_block_till_done()
+    msg = await _send(client, type="plantsistant/plants/list")
+    assert msg["result"][0]["batteries"] == [battery]

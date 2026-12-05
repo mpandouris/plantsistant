@@ -22,6 +22,8 @@ import {
   relative,
   toCanonical,
   withUnit,
+  careGuide,
+  loadPresets,
 } from "./shared";
 import "./summary-card";
 
@@ -88,6 +90,8 @@ export class PlantsistantCard extends LitElement {
   @state() private _error?: string;
   @state() private _wizard?: Wizard;
   @state() private _watered = new Set<string>();
+  @state() private _info = new Set<string>();
+  @state() private _presets: Preset[] = [];
 
   private _hass?: HomeAssistant;
   private _entitySignature = "";
@@ -150,6 +154,7 @@ export class PlantsistantCard extends LitElement {
     this._loading = true;
     try {
       this._plants = await loadPlants(this._hass);
+      if (!this._presets.length) this._presets = await loadPresets(this._hass);
       this._error = undefined;
     } catch (err: any) {
       this._error = ERRORS[err?.code] ?? err?.message ?? String(err);
@@ -279,6 +284,17 @@ export class PlantsistantCard extends LitElement {
             >
               ${plant.name}
             </button>
+            ${this._careFor(plant).length
+              ? html`<button
+                  class="icon ${this._info.has(plant.plant_id) ? "active" : ""}"
+                  title="How to care for ${plant.name}"
+                  aria-label="How to care for ${plant.name}"
+                  aria-expanded=${this._info.has(plant.plant_id)}
+                  @click=${() => this._toggleInfo(plant.plant_id)}
+                >
+                  <ha-icon icon="mdi:information-outline"></ha-icon>
+                </button>`
+              : nothing}
             ${this._config.show_add !== false
               ? html`<button
                   class="icon ${update ? "has-update" : ""}"
@@ -292,6 +308,7 @@ export class PlantsistantCard extends LitElement {
           </div>
           <div class="say">${say}</div>
         </div>
+        ${this._info.has(plant.plant_id) ? this._renderInfo(plant) : nothing}
         ${metrics.length
           ? html`<div class="metrics">
               ${metrics.map((key) => this._renderMetric(plant, key))}
@@ -366,6 +383,41 @@ export class PlantsistantCard extends LitElement {
       return `Next watering ${relative(next, hass.language)}`;
     }
     return lastText || (plant.sources.soil_moisture?.length ? "The sensor decides when" : "");
+  }
+
+  // --- info bubble: how to care for this plant --------------------------------------
+
+  private _typeOf(plant: Plant): Preset | undefined {
+    const key = plant.preset_ref?.key;
+    return key ? this._presets.find((p) => p.key === key) : undefined;
+  }
+
+  private _careFor(plant: Plant) {
+    return careGuide(this._typeOf(plant), this._hass?.config?.unit_system?.temperature ?? "°C");
+  }
+
+  private _toggleInfo(plantId: string): void {
+    const next = new Set(this._info);
+    if (next.has(plantId)) next.delete(plantId);
+    else next.add(plantId);
+    this._info = next;
+  }
+
+  private _renderInfo(plant: Plant): TemplateResult {
+    const type = this._typeOf(plant);
+    return html`<div class="info" role="note">
+      <div class="info-title">How to care for ${type?.name ?? plant.name}</div>
+      <ul>
+        ${this._careFor(plant).map(
+          (line) => html`<li><ha-icon icon=${line.icon}></ha-icon><span>${line.text}</span></li>`,
+        )}
+      </ul>
+      ${type?.reference
+        ? html`<a class="source" href=${type.reference.url} target="_blank" rel="noopener noreferrer">
+            Source: ${type.reference.title}
+          </a>`
+        : nothing}
+    </div>`;
   }
 
   private async _markWatered(plant: Plant): Promise<void> {
@@ -1094,12 +1146,13 @@ export class PlantsistantCard extends LitElement {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 12px;
+      align-items: start;
     }
     .plant {
       --ps-mood: var(--ps-ok);
       display: grid;
       grid-template-columns: 76px 1fr;
-      grid-template-areas: "face body" "metrics metrics" "footer footer";
+      grid-template-areas: "face body" "info info" "metrics metrics" "footer footer";
       column-gap: 12px;
       row-gap: 10px;
       padding: 12px;
@@ -1295,6 +1348,59 @@ export class PlantsistantCard extends LitElement {
     button.water.done {
       background: var(--ps-ok);
       cursor: default;
+    }
+    button.icon.active {
+      color: var(--primary-color);
+    }
+    .info {
+      grid-area: info;
+      position: relative;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--primary-color) 9%, var(--card-background-color, #fff));
+      border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+      font-size: 0.85rem;
+    }
+    .info::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      right: 46px;
+      width: 12px;
+      height: 12px;
+      background: inherit;
+      border-left: inherit;
+      border-top: inherit;
+      transform: rotate(45deg);
+    }
+    .info-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .info ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .info li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 8px;
+      align-items: start;
+      --mdc-icon-size: 16px;
+    }
+    .info li ha-icon {
+      color: var(--primary-color);
+      margin-top: 1px;
+    }
+    .info .source {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ps-muted);
     }
     button.icon.has-update {
       position: relative;

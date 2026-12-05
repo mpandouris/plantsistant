@@ -378,3 +378,39 @@ async def test_mark_watered_service(
         await hass.services.async_call(
             DOMAIN, "mark_watered", {"device_id": "not-a-device"}, blocking=True
         )
+
+
+async def test_due_since_and_waterer_name(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    sensors: SensorFactory,
+    freezer: FrozenDateTimeFactory,
+    hass_admin_user: Any,
+) -> None:
+    """The status shows since when water is due; a button press records the person's name."""
+    hass.states.async_set(
+        "person.sam", "home", {"user_id": hass_admin_user.id, "friendly_name": "Sam"}
+    )
+    moisture = sensors.sensor("probe", "moisture", "%", 12)
+    plant = await create_plant(hass, hub, office.id, {"soil_moisture": [moisture]}, MOISTURE_LIMITS)
+    status = entity_state(hass, plant, "status")
+    assert status.attributes["due_since"] is not None
+
+    button = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, f"{plant.subentry_id}_mark_watered"
+    )
+    assert button is not None
+    from homeassistant.core import Context
+
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": button},
+        blocking=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+    await hass.async_block_till_done()
+    last = entity_state(hass, plant, "last_watered")
+    assert last.attributes["by"] == "Sam"
+    assert entity_state(hass, plant, "status").attributes["due_since"] is None
