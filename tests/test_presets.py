@@ -42,7 +42,7 @@ async def test_instantiate_is_a_copy(hass: HomeAssistant) -> None:
     copy["routines"][0]["every_days"] = 99
     assert preset.limits["soil_moisture"]["min"] == 30
     assert preset.routines[0]["every_days"] == 7
-    assert copy["preset_ref"] == {"key": "builtin:monstera", "version": 1}
+    assert copy["preset_ref"] == {"key": "builtin:monstera", "version": 3}
 
 
 async def test_household_presets_persist(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
@@ -105,7 +105,7 @@ def test_normalize_limits_drops_empty() -> None:
     }
 
 
-async def test_plant_types_are_built_from_profiles(hass: HomeAssistant) -> None:
+async def test_plant_types_are_built_from_sources(hass: HomeAssistant) -> None:
     """The type list is long, searchable by other names, and complete for every type."""
     library = await _library(hass)
     presets = library.all()
@@ -113,11 +113,29 @@ async def test_plant_types_are_built_from_profiles(hass: HomeAssistant) -> None:
     snake = library.get("builtin:snake_plant")
     assert snake is not None
     assert snake.label == "Snake plant (Sansevieria)"
-    # profile 'dry_foliage' plus the type's own moisture override
-    assert snake.limits["soil_moisture"] == {"min": 15.0, "max": 60.0}
-    assert snake.limits["air_humidity"] == {"min": 30.0}
-    assert snake.routines[0]["every_days"] == 14
+    # University of Georgia codes: light 2-4, average temperature, low humidity, water 2-3
+    assert snake.care == {
+        "light": "2-4",
+        "temperature": "2",
+        "humidity": "3",
+        "water": "2-3",
+        "mix": "succulent",
+    }
+    assert snake.reference is not None
+    assert "Georgia" in snake.reference["title"]
+    assert snake.limits["illuminance"] == {"min": 270.0, "max": 10800.0}  # 25 ft-c .. no direct sun
+    assert snake.limits["soil_moisture"] == {"min": 8.0, "max": 40.0}
+    assert "air_humidity" not in snake.limits  # low-humidity plant: no humidity limit
+    assert snake.routines[0]["every_days"] == 18
     for preset in presets:
         assert {"soil_moisture", "air_temperature", "illuminance"} <= set(preset.limits), preset.key
         assert preset.notes is not None
         assert 0 < preset.routines[0]["amount"]["fraction"] <= 1
+
+
+async def test_every_plant_type_names_a_source(hass: HomeAssistant) -> None:
+    """Every built-in type says where its values come from."""
+    library = await _library(hass)
+    for preset in library.all():
+        assert preset.reference is not None, preset.key
+        assert preset.reference["url"].startswith("https://"), preset.key

@@ -84,7 +84,7 @@ async def test_create_plant_with_preset_and_area_sensors(
     )
     msg = await client.receive_json()
     assert msg["success"], msg
-    assert msg["result"]["preset_ref"] == {"key": "builtin:peace_lily", "version": 1}
+    assert msg["result"]["preset_ref"] == {"key": "builtin:peace_lily", "version": 3}
     assert msg["result"]["sources"] == {"soil_moisture": [moisture]}
 
 
@@ -223,7 +223,7 @@ async def test_create_plant_with_watering_settings(
     result = msg["result"]
     assert result["pot"] == {"size": "large"}
     assert result["watering"] == {"trigger": "interval", "every_days": 10, "amount_ml": None}
-    assert result["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # from the preset
+    assert result["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # from the preset
 
 
 async def _create(client: Any, **fields: Any) -> dict[str, Any]:
@@ -277,7 +277,7 @@ async def test_update_plant_from_card(
     assert plant.title == "Spiky"
     assert plant.data["area_id"] == lounge.id
     assert plant.data["sources"]["soil_moisture"][0]["entity_id"] == probe  # kept
-    assert plant.data["limits"]["soil_moisture"] == {"min": 15.0, "max": 60.0}  # kept
+    assert plant.data["limits"]["soil_moisture"] == {"min": 8.0, "max": 40.0}  # kept
     assert plant.data["routines"][0]["every_days"] == 10
     assert plant.data["pot"] == {"size": "large"}
     # the plant and its soil sensor moved rooms together
@@ -302,9 +302,9 @@ async def test_update_plant_type_loads_its_values(
         preset="builtin:fern",
     )
     assert msg["success"], msg
-    assert msg["result"]["preset_ref"] == {"key": "builtin:fern", "version": 1}
-    assert msg["result"]["limits"]["soil_moisture"] == {"min": 50.0, "max": 85.0}
-    assert msg["result"]["watering"]["every_days"] == 4
+    assert msg["result"]["preset_ref"] == {"key": "builtin:fern", "version": 3}
+    assert msg["result"]["limits"]["soil_moisture"] == {"min": 40.0, "max": 75.0}
+    assert msg["result"]["watering"]["every_days"] == 5
 
     msg = await _send(client, type="plantsistant/plant/update", plant_id="nope", name="x")
     assert msg["error"]["code"] == "plant_not_found"
@@ -364,12 +364,12 @@ async def test_tweak_limits_and_amount_from_card(
     assert msg["success"], msg
     await hass.async_block_till_done()
     [plant] = plants(hass, hub.entry_id)
-    assert plant.data["routines"][0]["amount"] == {"mode": "pot_fraction", "fraction": 0.15}
+    assert plant.data["routines"][0]["amount"] == {"mode": "pot_fraction", "fraction": 0.1}
     assert plant.data["limits"]["air_temperature"] == {"min": 14.0}
 
     # the plant type itself is untouched
     snake = hass.data[DOMAIN]["presets"].get("builtin:snake_plant")
-    assert snake.limits["soil_moisture"] == {"min": 15.0, "max": 60.0}
+    assert snake.limits["soil_moisture"] == {"min": 8.0, "max": 40.0}
 
     msg = await _send(
         client,

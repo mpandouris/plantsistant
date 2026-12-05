@@ -149,8 +149,8 @@ async def test_add_plant_full_flow(
     assert "soil_moisture_min" in names
     assert "air_temperature_max" in names
     assert "illuminance_min" not in names  # no light sensor linked
-    assert suggested(result["data_schema"], None, "soil_moisture_min") == 15
-    assert suggested(result["data_schema"], None, "watering_every_days") == 14
+    assert suggested(result["data_schema"], None, "soil_moisture_min") == 8
+    assert suggested(result["data_schema"], None, "watering_every_days") == 18
 
     result = await _configure(
         hass,
@@ -170,21 +170,21 @@ async def test_add_plant_full_flow(
 
     [plant] = plants(hass, hub.entry_id)
     data = plant.data
-    assert data["preset_ref"] == {"key": "builtin:snake_plant", "version": 1}
+    assert data["preset_ref"] == {"key": "builtin:snake_plant", "version": 3}
     assert data["sources"] == {
         "soil_moisture": [{"entity_id": office_setup["moisture"], "origin": "area"}],
         "air_temperature": [{"entity_id": office_setup["room_temp"], "origin": "area"}],
     }
     assert data["limits"]["soil_moisture"] == {"min": 20.0, "max": 60.0}
     # dormant: kept from the preset for a light sensor linked later
-    assert data["limits"]["illuminance"] == {"min": 500.0, "max": 30000.0}
+    assert data["limits"]["illuminance"] == {"min": 270.0, "max": 10800.0}
     assert data["routines"][0]["every_days"] == 10
     assert data["pot"] == {"size": "large"}
     assert_plant(hass, plant, "Spiky", office.id, status="ok")
 
     # the preset itself is untouched
     library = hass.data[DOMAIN]["presets"]
-    assert library.get("builtin:snake_plant").limits["soil_moisture"]["min"] == 15
+    assert library.get("builtin:snake_plant").limits["soil_moisture"]["min"] == 8
 
 
 async def test_add_plant_basics_errors(hass: HomeAssistant, hub: MockConfigEntry) -> None:
@@ -207,7 +207,7 @@ async def test_plant_without_sensors(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     [plant] = plants(hass, hub.entry_id)
     assert plant.data["sources"] == {}
-    assert plant.data["limits"]["soil_moisture"] == {"min": 50.0, "max": 85.0}  # dormant
+    assert plant.data["limits"]["soil_moisture"] == {"min": 40.0, "max": 75.0}  # dormant
     assert_plant(hass, plant, "Fern", office.id, status="no_sensors")
 
 
@@ -406,7 +406,7 @@ async def test_edit_plant_moves_area_and_swaps_room_sensors(
         },
     )
     # limits are kept because the preset did not change
-    assert suggested(result["data_schema"], None, "soil_moisture_min") == 15
+    assert suggested(result["data_schema"], None, "soil_moisture_min") == 8
     result = await _configure(
         hass,
         result["flow_id"],
@@ -464,8 +464,8 @@ async def test_edit_plant_change_preset_reloads_values(
     result = await _configure(
         hass, result["flow_id"], {"soil": {"soil_moisture": [office_setup["moisture"]]}, "room": {}}
     )
-    assert suggested(result["data_schema"], None, "soil_moisture_min") == 50
-    assert suggested(result["data_schema"], None, "watering_every_days") == 4
+    assert suggested(result["data_schema"], None, "soil_moisture_min") == 40
+    assert suggested(result["data_schema"], None, "watering_every_days") == 5
 
 
 async def test_edit_without_moving_leaves_sensors_alone(

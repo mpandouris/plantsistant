@@ -177,3 +177,28 @@ async def test_migrate_phase0_plant(hass: HomeAssistant, office: ar.AreaEntry) -
     assert plant.data["routines"][0]["kind"] == "water"
     assert plant.data["pot"] == {"size": "medium"}
     assert_plant(hass, plant, "Spiky - Snake Plant", office.id, status="no_sensors")
+
+
+async def test_darkness_is_not_a_problem(
+    hass: HomeAssistant,
+    hub: MockConfigEntry,
+    office: ar.AreaEntry,
+    sensors: SensorFactory,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Night-time darkness never flags a plant; only too much light does (until DLI)."""
+    lux = sensors.sensor("window_lux", "illuminance", "lx", 0)
+    plant = await _plant(
+        hass, hub, office, {"illuminance": [lux]}, {"illuminance": {"min": 800, "max": 10800}}
+    )
+    freezer.tick(timedelta(hours=3))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _state(hass, plant, "status").state == "ok"
+
+    sensors.set(lux, 40000)  # direct sun on a shade plant
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _state(hass, plant, "status").state == "attention"

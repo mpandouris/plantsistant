@@ -140,6 +140,10 @@ class Preset:
         default_factory=lambda: [copy.deepcopy(DEFAULT_WATER_ROUTINE)]
     )
     notes: str = ""
+    care: dict[str, str] | None = None
+    """Published care codes (built-in types): light, temperature, humidity, water."""
+    reference: dict[str, str] | None = None
+    """Where the care values come from: {title, url}."""
 
     @property
     def key(self) -> str:
@@ -161,6 +165,8 @@ class Preset:
             limits=normalize_limits(raw.get("limits", {})),
             routines=normalize_routines(raw.get("routines", [DEFAULT_WATER_ROUTINE])),
             notes=str(raw.get("notes", "")),
+            care=raw.get("care"),
+            reference=raw.get("reference"),
         )
 
     @property
@@ -170,7 +176,11 @@ class Preset:
         e.g. "Snake plant (Sansevieria)", "Monstera (Swiss cheese plant)".
         """
         label = self.name
-        if self.aliases and self.aliases[0].casefold() not in self.name.casefold():
+        if (
+            self.aliases
+            and "(" not in self.name
+            and self.aliases[0].casefold() not in self.name.casefold()
+        ):
             label = f"{self.name} ({self.aliases[0]})"
         if self.source == SOURCE_HOUSEHOLD:
             label += " · yours"
@@ -190,6 +200,8 @@ class Preset:
             "limits": copy.deepcopy(self.limits),
             "routines": copy.deepcopy(self.routines),
             "notes": self.notes,
+            "care": copy.deepcopy(self.care),
+            "reference": copy.deepcopy(self.reference),
         }
 
     def instantiate(self) -> dict[str, Any]:
@@ -203,39 +215,85 @@ class Preset:
 
 def _load_builtin() -> list[Preset]:
     data = json.loads(BUILTIN_FILE.read_text(encoding="utf-8"))
-    profiles: dict[str, dict[str, Any]] = data.get("profiles", {})
+    scales: dict[str, Any] = data["scales"]
+    references: dict[str, dict[str, str]] = data.get("sources", {})
     return [
-        Preset.from_dict(SOURCE_BUILTIN, _resolve_profile(raw, profiles)) for raw in data["presets"]
+        Preset.from_dict(
+            SOURCE_BUILTIN,
+            {"version": data["version"], **_resolve_care(raw, scales, references)},
+        )
+        for raw in data["presets"]
     ]
 
 
-def _resolve_profile(raw: dict[str, Any], profiles: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Build a full preset from its care profile plus its own overrides.
+def _codes(value: str) -> list[int]:
+    """'2-4' -> [2, 3, 4]; '1' -> [1]."""
+    first, _, last = str(value).partition("-")
+    lo, hi = sorted((int(first), int(last or first)))
+    return list(range(lo, hi + 1))
 
-    Limits are merged per metric (an override of `min` keeps the profile's `max`);
-    `every_days`, `fraction` and `notes` replace the profile's.
+
+def _resolve_care(
+    raw: dict[str, Any], scales: dict[str, Any], references: dict[str, dict[str, str]]
+) -> dict[str, Any]:
+    """Turn a plant's published care codes into limits and a watering routine.
+
+    The codes (light, temperature, humidity, water) come from the plant's source;
+    `scales` (in presets.json) converts them into Plantsistant's numbers. A plant's own
+    `limits`, `every_days` and `fraction` override the converted values.
     """
-    if not (profile_id := raw.get("profile")):
+    care = raw.get("care")
+    if not care:
         return raw
-    if (profile := profiles.get(profile_id)) is None:
-        raise PresetError("invalid_preset", f"{raw.get('id')}: unknown profile {profile_id}")
-    limits = copy.deepcopy(profile.get("limits", {}))
-    for metric, values in raw.get("limits", {}).items():
-        limits[metric] = {**limits.get(metric, {}), **values}
-    routine = {
-        "kind": ROUTINE_WATER,
-        "trigger": "sensor_or_interval",
-        "every_days": raw.get("every_days", profile.get("every_days", 7)),
-        "amount": {
-            "mode": "pot_fraction",
-            "fraction": raw.get("fraction", profile.get("fraction", 0.2)),
+    try:
+        light = [scales["light"][str(c)] for c in _codes(care["light"])]
+        temp = [scales["temperature"][str(c)] for c in _codes(care["temperature"])]
+        humidity = scales["humidity"][str(care["humidity"])]
+        water_scales = scales["water"]
+        water = (
+            water_scales.get(care.get("mix", "default"), {}).get(str(care["water"]))
+            or water_scales["default"][str(care["water"])]
+        )
+    except (KeyError, ValueError) as err:
+        raise PresetError("invalid_preset", f"{raw.get('id')}: bad care code {err}") from err
+
+    limits: dict[str, dict[str, float]] = {
+        "soil_moisture": {"min": water["min"], "max": water["max"]},
+        "air_temperature": {
+            "min": min(t["min"] for t in temp),
+            "max": max(t["max"] for t in temp),
+        },
+        "illuminance": {
+            "min": min(level["min"] for level in light),
+            "max": max(level["max"] for level in light),
         },
     }
+    if humidity is not None:
+        limits["air_humidity"] = {"min": humidity}
+    for metric, values in raw.get("limits", {}).items():
+        limits[metric] = {**limits.get(metric, {}), **values}
+
+    reference = references.get(raw.get("source", ""))
     return {
-        **{k: v for k, v in raw.items() if k not in ("profile", "every_days", "fraction")},
+        **{
+            k: v
+            for k, v in raw.items()
+            if k not in ("care", "source", "limits", "every_days", "fraction")
+        },
         "limits": limits,
-        "routines": [routine],
-        "notes": raw.get("notes") or profile.get("notes", ""),
+        "routines": [
+            {
+                "kind": ROUTINE_WATER,
+                "trigger": "sensor_or_interval",
+                "every_days": raw.get("every_days", water["every_days"]),
+                "amount": {
+                    "mode": "pot_fraction",
+                    "fraction": raw.get("fraction", water["fraction"]),
+                },
+            }
+        ],
+        "care": dict(care),
+        "reference": dict(reference) if reference else None,
     }
 
 

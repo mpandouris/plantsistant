@@ -53,6 +53,8 @@ interface Wizard {
   typeChosen: boolean;
   nameTouched: boolean;
   confirmDelete: boolean;
+  /** Room the loaded sensor info (form) belongs to. */
+  formArea?: string;
 }
 
 interface Group {
@@ -663,33 +665,39 @@ export class PlantsistantCard extends LitElement {
 
   private async _next(): Promise<void> {
     const w = this._wizard;
-    if (!w || !this._hass) return;
-    if (w.step === 1) {
-      if (!String(w.data.name ?? "").trim()) return this._patch({ error: ERRORS.name_required });
-      if (!w.data.area_id) return this._patch({ error: ERRORS.area_required });
-      this._patch({ busy: true });
-      try {
-        const form = await this._hass.callWS<PlantForm>({
-          type: "plantsistant/plant/form",
-          area_id: w.data.area_id,
-          ...(w.plant ? { plant_id: w.plant.plant_id } : {}),
-        });
-        this._patch({
-          step: 2,
-          form,
-          busy: false,
-          data: { ...w.data, sources: this._sourcesFor(form), ...this._wateringDefaults() },
-        });
-      } catch (err: any) {
-        this._patch({ busy: false, error: ERRORS[err?.code] ?? err?.message ?? String(err) });
-      }
-      return;
+    if (!w) return;
+    if (w.step < 3) await this._goto((w.step + 1) as 2 | 3);
+    else await this._save();
+  }
+
+  /** Go to a step (Next, or a tab when editing). Steps 2-3 need the room's sensor info. */
+  private async _goto(step: 1 | 2 | 3): Promise<void> {
+    const w = this._wizard;
+    if (!w || !this._hass || step === w.step) return;
+    if (step === 1) return this._patch({ step, error: undefined });
+    if (!String(w.data.name ?? "").trim()) {
+      return this._patch({ step: 1, error: ERRORS.name_required });
     }
-    if (w.step === 2) {
-      this._patch({ step: 3, error: undefined });
-      return;
+    if (!w.data.area_id) return this._patch({ step: 1, error: ERRORS.area_required });
+    if (w.form && w.formArea === w.data.area_id) return this._patch({ step, error: undefined });
+    this._patch({ busy: true });
+    try {
+      const form = await this._hass.callWS<PlantForm>({
+        type: "plantsistant/plant/form",
+        area_id: w.data.area_id,
+        ...(w.plant ? { plant_id: w.plant.plant_id } : {}),
+      });
+      this._patch({
+        step,
+        form,
+        formArea: w.data.area_id,
+        busy: false,
+        error: undefined,
+        data: { ...w.data, sources: this._sourcesFor(form), ...this._wateringDefaults() },
+      });
+    } catch (err: any) {
+      this._patch({ busy: false, error: ERRORS[err?.code] ?? err?.message ?? String(err) });
     }
-    await this._save();
   }
 
   /** New plant: the room's suggestions. Editing: its sensors; a new room swaps room sensors. */
@@ -781,7 +789,7 @@ export class PlantsistantCard extends LitElement {
     const w = this._wizard!;
     if (w.step === 1) {
       return w.plant
-        ? "Change what you like. Each step has Save."
+        ? "Change anything on these tabs, then Save. Sensors are on the Sensors tab."
         : "Pick the kind of plant: it fills in how much and how often to water.";
     }
     if (w.step === 2) {
@@ -801,7 +809,7 @@ export class PlantsistantCard extends LitElement {
     const w = this._wizard!;
     const editing = w.mode === "edit";
     const titles = editing
-      ? ({ 1: `Edit ${w.plant!.name}`, 2: "Sensors", 3: "Pot and watering" } as const)
+      ? ({ 1: `Edit ${w.plant!.name}`, 2: `Edit ${w.plant!.name}`, 3: `Edit ${w.plant!.name}` } as const)
       : ({ 1: "Add a plant", 2: "Sensors", 3: "Pot and watering" } as const);
     return html`
       <dialog
@@ -816,8 +824,28 @@ export class PlantsistantCard extends LitElement {
         <div class="dialog">
           <div class="dialog-head">
             <h2 id="wizard-title">${titles[w.step]}</h2>
-            <span class="step">Step ${w.step} of 3</span>
+            ${editing ? nothing : html`<span class="step">Step ${w.step} of 3</span>`}
           </div>
+          ${editing
+            ? html`<div class="tabs" role="tablist">
+                ${([
+                  [1, "Plant"],
+                  [2, "Sensors"],
+                  [3, "Pot & watering"],
+                ] as const).map(
+                  ([step, label]) =>
+                    html`<button
+                      role="tab"
+                      class="tab ${w.step === step ? "active" : ""}"
+                      aria-selected=${w.step === step}
+                      ?disabled=${w.busy}
+                      @click=${() => this._goto(step)}
+                    >
+                      ${label}
+                    </button>`,
+                )}
+              </div>`
+            : nothing}
           <p class="hint">${this._hint()}</p>
           ${w.error ? html`<div class="error" role="alert">${w.error}</div>` : nothing}
           ${w.step === 1 ? this._renderTypePicker() : nothing}
@@ -847,15 +875,15 @@ export class PlantsistantCard extends LitElement {
                     </button>`
                   : nothing}
                 <span class="spacer"></span>
-                <button class="text" @click=${this._back}>
-                  ${w.step === 1 ? "Cancel" : "Back"}
-                </button>
-                ${editing && w.step < 3
-                  ? html`<button class="text" ?disabled=${w.busy} @click=${this._next}>Next</button>
+                ${editing
+                  ? html`<button class="text" @click=${this._closeWizard}>Cancel</button>
                       <button class="primary" ?disabled=${w.busy} @click=${this._save}>Save</button>`
-                  : html`<button class="primary" ?disabled=${w.busy} @click=${this._next}>
-                      ${w.step < 3 ? "Next" : editing ? "Save" : "Add plant"}
-                    </button>`}
+                  : html`<button class="text" @click=${this._back}>
+                        ${w.step === 1 ? "Cancel" : "Back"}
+                      </button>
+                      <button class="primary" ?disabled=${w.busy} @click=${this._next}>
+                        ${w.step < 3 ? "Next" : "Add plant"}
+                      </button>`}
               </div>`}
         </div>
       </dialog>
@@ -1133,6 +1161,25 @@ export class PlantsistantCard extends LitElement {
     }
     .spacer {
       flex: 1;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin: 12px 0 4px;
+      border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    }
+    .tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 12px;
+      color: var(--ps-muted);
+      font-weight: 500;
+      margin-bottom: -1px;
+    }
+    .tab.active {
+      color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
     }
     .confirm {
       padding: 10px 12px;
