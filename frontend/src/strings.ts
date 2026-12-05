@@ -41,7 +41,8 @@ export const ERRORS: Record<string, string> = {
   area_not_found: "That room no longer exists. Choose another one.",
   sensor_in_use: "That soil sensor is already used by another plant.",
   own_entity: "That is one of Plantsistant's own sensors. Pick the original sensor.",
-  preset_not_found: "That preset no longer exists.",
+  preset_not_found: "That plant type no longer exists.",
+  plant_not_found: "That plant no longer exists.",
   not_set_up: "Plantsistant is not set up yet (Settings → Devices & services).",
 };
 
@@ -52,6 +53,6 @@ export const FIELD_LABELS: Record<string, string> = {
   show_all: "Show all sensors",
   pot_size: "Pot size",
   trigger: "When to water",
-  every_days: "Water every (days)",
+  every_days: "Water every",
   ...METRIC_LABELS,
 };

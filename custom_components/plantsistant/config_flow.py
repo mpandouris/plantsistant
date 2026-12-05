@@ -23,7 +23,6 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import (
     AreaSelector,
     BooleanSelector,
@@ -39,7 +38,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
 )
 
-from .compat import async_get_device_by_identifier, vol
+from .compat import vol
 from .const import (
     AGGREGATIONS,
     CONF_AGGREGATION,
@@ -69,9 +68,9 @@ from .const import (
 from .metrics import METRICS, ROOM_METRICS, SOIL_METRICS, display_unit, from_canonical
 from .plant import (
     PlantValidationError,
+    async_apply_area_move,
     build_plant_data,
     exclusive_sources_in_use,
-    move_soil_sensors,
     normalize_sources,
     own_entity_ids,
     suggest_area_sources,
@@ -185,15 +184,23 @@ class PlantSubentryFlow(ConfigSubentryFlow):
         return await self.async_step_user()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        """Name, area and preset."""
+        """Plant type, name (defaults to the type's name) and room."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                name, area_id = validate_basics(self.hass, user_input)
-            except PlantValidationError as err:
-                errors[err.field] = err.key
-            else:
-                self._apply_preset(user_input.get(CONF_PRESET, PRESET_NONE))
+            type_key = user_input.get(CONF_PRESET) or PRESET_NONE
+            plant_type = self._library.get(type_key) if type_key != PRESET_NONE else None
+            if type_key != PRESET_NONE and plant_type is None:
+                # the field is searchable, so free text can arrive
+                errors[CONF_PRESET] = "unknown_type"
+            if not str(user_input.get(CONF_NAME) or "").strip() and plant_type is not None:
+                user_input = {**user_input, CONF_NAME: plant_type.name}
+            if not errors:  # a name can only default to a type that exists
+                try:
+                    name, area_id = validate_basics(self.hass, user_input)
+                except PlantValidationError as err:
+                    errors[err.field] = err.key
+            if not errors:
+                self._apply_preset(type_key)
                 self._area_changed = self._editing and area_id != self._data.get(CONF_AREA_ID)
                 self._data[CONF_NAME] = name
                 self._data[CONF_AREA_ID] = area_id
@@ -201,20 +208,21 @@ class PlantSubentryFlow(ConfigSubentryFlow):
                 return await self.async_step_sensors()
 
         current_preset = (self._data.get(CONF_PRESET_REF) or {}).get("key") or PRESET_NONE
-        options = [SelectOptionDict(value=PRESET_NONE, label="No preset (set limits yourself)")]
+        options = [SelectOptionDict(value=PRESET_NONE, label="Other / not sure")]
         options += [
-            SelectOptionDict(
-                value=p.key, label=p.name if p.source == "builtin" else f"{p.name} (household)"
-            )
-            for p in self._library.all()
+            SelectOptionDict(value=p.key, label=p.label)
+            for p in sorted(self._library.all(), key=lambda p: p.label.casefold())
         ]
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME): TextSelector(),
-                vol.Required(CONF_AREA_ID): AreaSelector(),
+                # custom_value makes the dropdown a searchable combo box
                 vol.Required(CONF_PRESET, default=PRESET_NONE): SelectSelector(
-                    SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+                    SelectSelectorConfig(
+                        options=options, mode=SelectSelectorMode.DROPDOWN, custom_value=True
+                    )
                 ),
+                vol.Optional(CONF_NAME): TextSelector(),
+                vol.Required(CONF_AREA_ID): AreaSelector(),
                 vol.Optional(CONF_SHOW_ALL, default=False): BooleanSelector(),
             }
         )
@@ -431,7 +439,7 @@ class PlantSubentryFlow(ConfigSubentryFlow):
         suggested[CONF_EVERY_DAYS] = routine["every_days"]
         suggested[CONF_POT_SIZE] = (self._data.get(CONF_POT) or {}).get("size", DEFAULT_POT_SIZE)
 
-        preset_name = self._preset.name if self._preset else "none"
+        preset_name = self._preset.name if self._preset else "other / not sure"
         notes = self._preset.notes if self._preset and self._preset.notes else "-"
         return self.async_show_form(
             step_id="care",
@@ -447,20 +455,14 @@ class PlantSubentryFlow(ConfigSubentryFlow):
             return self.async_create_entry(title=data[CONF_NAME], data=data)
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
-        if self._area_changed:
-            dev_reg = dr.async_get(self.hass)
-            device = async_get_device_by_identifier(
-                dev_reg, (DOMAIN, subentry.subentry_id), entry.entry_id
-            )
-            if device is not None:
-                dev_reg.async_update_device(device.id, area_id=data[CONF_AREA_ID])
-            # the soil sensors are in the pot, so they moved too
-            move_soil_sensors(
-                self.hass,
-                data[CONF_SOURCES],
-                old_area_id=subentry.data.get(CONF_AREA_ID),
-                new_area_id=data[CONF_AREA_ID],
-            )
+        async_apply_area_move(
+            self.hass,
+            entry,
+            subentry.subentry_id,
+            data[CONF_SOURCES],
+            old_area_id=subentry.data.get(CONF_AREA_ID),
+            new_area_id=data[CONF_AREA_ID],
+        )
         return self.async_update_and_abort(entry, subentry, title=data[CONF_NAME], data=data)
 
 

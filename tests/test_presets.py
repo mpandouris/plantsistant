@@ -103,3 +103,21 @@ def test_normalize_limits_drops_empty() -> None:
     assert normalize_limits({"soil_moisture": {"min": None}, "co2": {"max": 1200}}) == {
         "co2": {"max": 1200.0}
     }
+
+
+async def test_plant_types_are_built_from_profiles(hass: HomeAssistant) -> None:
+    """The type list is long, searchable by other names, and complete for every type."""
+    library = await _library(hass)
+    presets = library.all()
+    assert len(presets) >= 80
+    snake = library.get("builtin:snake_plant")
+    assert snake is not None
+    assert snake.label == "Snake plant (Sansevieria)"
+    # profile 'dry_foliage' plus the type's own moisture override
+    assert snake.limits["soil_moisture"] == {"min": 15.0, "max": 60.0}
+    assert snake.limits["air_humidity"] == {"min": 30.0}
+    assert snake.routines[0]["every_days"] == 14
+    for preset in presets:
+        assert {"soil_moisture", "air_temperature", "illuminance"} <= set(preset.limits), preset.key
+        assert preset.notes is not None
+        assert 0 < preset.routines[0]["amount"]["fraction"] <= 1

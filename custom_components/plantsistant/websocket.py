@@ -17,6 +17,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .compat import vol
 from .const import (
+    CONF_AGGREGATION,
     CONF_AREA_ID,
     CONF_LIMITS,
     CONF_POT,
@@ -30,6 +31,7 @@ from .const import (
 from .metrics import METRICS
 from .plant import (
     PlantValidationError,
+    async_apply_area_move,
     async_create_plant,
     build_plant_data,
     exclusive_sources_in_use,
@@ -49,6 +51,8 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_create_plant)
     websocket_api.async_register_command(hass, ws_list_presets)
     websocket_api.async_register_command(hass, ws_plant_form)
+    websocket_api.async_register_command(hass, ws_update_plant)
+    websocket_api.async_register_command(hass, ws_delete_plant)
 
 
 @callback
@@ -232,3 +236,121 @@ def ws_create_plant(
     connection.send_result(
         msg["id"], _plant_dict(subentry.subentry_id, subentry.title, subentry.data)
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "plantsistant/plant/update",
+        vol.Required("plant_id"): str,
+        vol.Optional("name"): str,
+        vol.Optional("area_id"): str,
+        vol.Optional("preset"): vol.Any(str, None),
+        vol.Optional("sources"): dict,
+        vol.Optional("pot_size"): vol.In(list(POT_SIZES)),
+        vol.Optional("every_days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)),
+        vol.Optional("trigger"): vol.In(list(TRIGGERS)),
+    }
+)
+@callback
+def ws_update_plant(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Edit a plant from the card. Fields left out keep their value.
+
+    Choosing another plant type loads that type's limits and watering (like the
+    Settings flow does); keeping the type keeps the plant's own adjusted limits.
+    """
+    if (entry := _get_hub(hass)) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    plant_id = msg["plant_id"]
+    if (subentry := entry.subentries.get(plant_id)) is None:
+        connection.send_error(msg["id"], "plant_not_found", f"No plant {plant_id}")
+        return
+    current = dict(subentry.data)
+    current_key = (current.get(CONF_PRESET_REF) or {}).get("key")
+
+    preset = None
+    new_key = msg.get("preset", current_key) or None
+    type_changed = new_key != current_key
+    if type_changed and new_key and (preset := _library(hass).get(new_key)) is None:
+        connection.send_error(msg["id"], "preset_not_found", f"No preset {new_key}")
+        return
+    try:
+        name, area_id = validate_basics(
+            hass,
+            {
+                CONF_NAME: msg.get("name", current.get(CONF_NAME, subentry.title)),
+                CONF_AREA_ID: msg.get("area_id", current.get(CONF_AREA_ID)),
+            },
+        )
+        if "sources" in msg:
+            suggested = suggest_area_sources(hass, entry, area_id, plant_id=plant_id)
+            sources = normalize_sources(
+                hass, entry, msg["sources"], plant_id=plant_id, suggested=suggested
+            )
+        else:
+            sources = copy.deepcopy(dict(current.get(CONF_SOURCES) or {}))
+
+        if type_changed:
+            base = preset.instantiate() if preset else {"limits": {}, "preset_ref": None}
+            limits = base["limits"]
+            routine = copy.deepcopy(
+                preset.routines[0] if preset and preset.routines else DEFAULT_WATER_ROUTINE
+            )
+            preset_ref = base["preset_ref"]
+        else:
+            limits = copy.deepcopy(dict(current.get(CONF_LIMITS) or {}))
+            routine = copy.deepcopy((current.get(CONF_ROUTINES) or [DEFAULT_WATER_ROUTINE])[0])
+            preset_ref = current.get(CONF_PRESET_REF)
+        if "every_days" in msg:
+            routine["every_days"] = msg["every_days"]
+        if "trigger" in msg:
+            routine["trigger"] = msg["trigger"]
+        pot = dict(current.get(CONF_POT) or {})
+        if "pot_size" in msg:
+            pot = {**pot, "size": msg["pot_size"]}
+            pot.pop("volume_ml", None)  # a new size replaces an exact volume
+
+        data = build_plant_data(
+            name=name,
+            area_id=area_id,
+            sources=sources,
+            preset_ref=preset_ref,
+            limits=limits,
+            routines=[routine],
+            aggregation=current.get(CONF_AGGREGATION),
+            pot=pot,
+        )
+    except PlantValidationError as err:
+        connection.send_error(msg["id"], err.key, f"Invalid {err.field} {err.placeholders}")
+        return
+
+    async_apply_area_move(
+        hass,
+        entry,
+        plant_id,
+        data[CONF_SOURCES],
+        old_area_id=current.get(CONF_AREA_ID),
+        new_area_id=area_id,
+    )
+    hass.config_entries.async_update_subentry(entry, subentry, data=data, title=name)
+    connection.send_result(msg["id"], _plant_dict(plant_id, name, data))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "plantsistant/plant/delete", vol.Required("plant_id"): str}
+)
+@callback
+def ws_delete_plant(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Delete a plant (its device, entities and any open watering task go with it)."""
+    if (entry := _get_hub(hass)) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    if msg["plant_id"] not in entry.subentries:
+        connection.send_error(msg["id"], "plant_not_found", f"No plant {msg['plant_id']}")
+        return
+    hass.config_entries.async_remove_subentry(entry, msg["plant_id"])
+    connection.send_result(msg["id"])

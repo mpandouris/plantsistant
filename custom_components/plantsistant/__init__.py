@@ -69,7 +69,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         runtime.async_start()
         entry.async_on_unload(runtime.async_stop)
         runtimes[subentry.subentry_id] = runtime
-    care_store.prune(set(runtimes))
     entry.runtime_data = runtimes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

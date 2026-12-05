@@ -1,250 +1,253 @@
 {
-  "version": 1,
-  "note": "Starting points written for Plantsistant (not copied from any database). Soil moisture is the % a capacitive soil sensor reports. Adjust per plant.",
-  "presets": [
-    {
-      "id": "succulent",
-      "name": "Succulent or cactus (generic)",
-      "icon": "mdi:cactus",
-      "limits": {
-        "soil_moisture": { "min": 5, "max": 35 },
-        "air_temperature": { "min": 10, "max": 35 },
-        "air_humidity": { "min": 15 },
-        "illuminance": { "min": 10000, "max": 80000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 21, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
+  "version": 2,
+  "note": "Plant types written for Plantsistant (starting points, not copied from any database). Soil moisture is the % a capacitive soil sensor reports. Each plant builds on a care profile and overrides only what differs. Routine: every_days = watering interval when no moisture reading decides; fraction = share of the pot volume to give.",
+  "profiles": {
+    "cactus": {
+      "limits": { "soil_moisture": { "min": 3, "max": 30 }, "air_temperature": { "min": 10, "max": 38 }, "air_humidity": { "min": 10 }, "illuminance": { "min": 15000, "max": 100000 } },
+      "every_days": 28, "fraction": 0.1,
+      "notes": "Let the soil dry out completely. Water less in winter."
+    },
+    "succulent": {
+      "limits": { "soil_moisture": { "min": 5, "max": 35 }, "air_temperature": { "min": 10, "max": 35 }, "air_humidity": { "min": 15 }, "illuminance": { "min": 10000, "max": 80000 } },
+      "every_days": 21, "fraction": 0.1,
       "notes": "Let the soil dry out completely between waterings."
     },
-    {
-      "id": "tropical_foliage",
-      "name": "Tropical foliage (generic)",
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 30, "max": 70 },
-        "air_temperature": { "min": 16, "max": 30 },
-        "air_humidity": { "min": 50 },
-        "illuminance": { "min": 1500, "max": 25000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Water when the top few cm are dry. Bright, indirect light."
-    },
-    {
-      "id": "fern",
-      "name": "Fern (generic)",
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 50, "max": 85 },
-        "air_temperature": { "min": 16, "max": 27 },
-        "air_humidity": { "min": 60 },
-        "illuminance": { "min": 800, "max": 15000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 4, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
-      "notes": "Keep the soil evenly moist and the air humid."
-    },
-    {
-      "id": "herbs",
-      "name": "Kitchen herbs (generic)",
-      "icon": "mdi:sprout",
-      "limits": {
-        "soil_moisture": { "min": 40, "max": 75 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 10000, "max": 60000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 3, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
-      "notes": "Sunny windowsill. Don't let the pot stand in water."
-    },
-    {
-      "id": "orchid",
-      "name": "Orchid (Phalaenopsis)",
-      "icon": "mdi:flower",
-      "limits": {
-        "soil_moisture": { "min": 20, "max": 60 },
-        "air_temperature": { "min": 18, "max": 30 },
-        "air_humidity": { "min": 50 },
-        "illuminance": { "min": 3000, "max": 20000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
-      "notes": "In bark, sensors read low. Water when the roots turn silvery."
-    },
-    {
-      "id": "flowering",
-      "name": "Flowering houseplant (generic)",
-      "icon": "mdi:flower-tulip",
-      "limits": {
-        "soil_moisture": { "min": 35, "max": 70 },
-        "air_temperature": { "min": 15, "max": 28 },
-        "air_humidity": { "min": 45 },
-        "illuminance": { "min": 3000, "max": 30000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Keep slightly moist while flowering."
-    },
-    {
-      "id": "monstera",
-      "name": "Monstera (Swiss cheese plant)",
-      "aliases": ["Monstera deliciosa", "Swiss cheese plant"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 30, "max": 70 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 1500, "max": 30000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Let the top few cm dry out between waterings."
-    },
-    {
-      "id": "snake_plant",
-      "name": "Snake plant",
-      "aliases": ["Sansevieria", "Dracaena trifasciata", "Mother-in-law's tongue"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 15, "max": 60 },
-        "air_temperature": { "min": 13, "max": 32 },
-        "air_humidity": { "min": 30 },
-        "illuminance": { "min": 500, "max": 30000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 14, "amount": { "mode": "pot_fraction", "fraction": 0.15 } }],
+    "dry_foliage": {
+      "limits": { "soil_moisture": { "min": 10, "max": 50 }, "air_temperature": { "min": 13, "max": 32 }, "air_humidity": { "min": 30 }, "illuminance": { "min": 500, "max": 30000 } },
+      "every_days": 14, "fraction": 0.15,
       "notes": "Very forgiving. Overwatering is the main risk."
     },
-    {
-      "id": "pothos",
-      "name": "Pothos",
-      "aliases": ["Epipremnum aureum", "Devil's ivy"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 25, "max": 70 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 1000, "max": 25000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Droopy leaves mean it is thirsty."
+    "aroid": {
+      "limits": { "soil_moisture": { "min": 30, "max": 70 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 1000, "max": 25000 } },
+      "every_days": 7, "fraction": 0.2,
+      "notes": "Water when the top few cm are dry. Bright, indirect light."
     },
-    {
-      "id": "peace_lily",
-      "name": "Peace lily",
-      "aliases": ["Spathiphyllum"],
-      "icon": "mdi:flower",
-      "limits": {
-        "soil_moisture": { "min": 40, "max": 80 },
-        "air_temperature": { "min": 16, "max": 30 },
-        "air_humidity": { "min": 50 },
-        "illuminance": { "min": 800, "max": 15000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
-      "notes": "Likes evenly moist soil and wilts dramatically when dry."
+    "tropical_foliage": {
+      "limits": { "soil_moisture": { "min": 30, "max": 70 }, "air_temperature": { "min": 16, "max": 30 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 1500, "max": 25000 } },
+      "every_days": 7, "fraction": 0.2,
+      "notes": "Water when the top few cm are dry. Bright, indirect light."
     },
-    {
-      "id": "zz_plant",
-      "name": "ZZ plant",
-      "aliases": ["Zamioculcas zamiifolia"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 10, "max": 50 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 30 },
-        "illuminance": { "min": 500, "max": 25000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 14, "amount": { "mode": "pot_fraction", "fraction": 0.15 } }],
-      "notes": "Stores water in its roots. Let it dry out fully."
+    "tropical_humid": {
+      "limits": { "soil_moisture": { "min": 45, "max": 80 }, "air_temperature": { "min": 18, "max": 29 }, "air_humidity": { "min": 60 }, "illuminance": { "min": 800, "max": 15000 } },
+      "every_days": 5, "fraction": 0.2,
+      "notes": "Keep the soil lightly moist and the air humid. No direct sun."
     },
-    {
-      "id": "spider_plant",
-      "name": "Spider plant",
-      "aliases": ["Chlorophytum comosum"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 30, "max": 70 },
-        "air_temperature": { "min": 12, "max": 29 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 1000, "max": 25000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": ""
+    "fern": {
+      "limits": { "soil_moisture": { "min": 50, "max": 85 }, "air_temperature": { "min": 16, "max": 27 }, "air_humidity": { "min": 60 }, "illuminance": { "min": 800, "max": 15000 } },
+      "every_days": 4, "fraction": 0.25,
+      "notes": "Keep the soil evenly moist and the air humid."
     },
-    {
-      "id": "fiddle_leaf_fig",
-      "name": "Fiddle leaf fig",
-      "aliases": ["Ficus lyrata"],
-      "icon": "mdi:tree",
-      "limits": {
-        "soil_moisture": { "min": 30, "max": 65 },
-        "air_temperature": { "min": 16, "max": 29 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 3000, "max": 40000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 7, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Dislikes being moved and cold draughts."
+    "ficus": {
+      "limits": { "soil_moisture": { "min": 30, "max": 65 }, "air_temperature": { "min": 16, "max": 29 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 3000, "max": 40000 } },
+      "every_days": 8, "fraction": 0.2,
+      "notes": "Bright light, no draughts. Dislikes being moved."
     },
-    {
-      "id": "rubber_plant",
-      "name": "Rubber plant",
-      "aliases": ["Ficus elastica"],
-      "icon": "mdi:tree",
-      "limits": {
-        "soil_moisture": { "min": 25, "max": 65 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 2000, "max": 35000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 8, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": ""
+    "palm": {
+      "limits": { "soil_moisture": { "min": 35, "max": 70 }, "air_temperature": { "min": 16, "max": 30 }, "air_humidity": { "min": 45 }, "illuminance": { "min": 2000, "max": 30000 } },
+      "every_days": 7, "fraction": 0.2,
+      "notes": "Keep lightly moist; brown tips usually mean dry air."
     },
-    {
-      "id": "aloe_vera",
-      "name": "Aloe vera",
-      "icon": "mdi:cactus",
-      "limits": {
-        "soil_moisture": { "min": 5, "max": 40 },
-        "air_temperature": { "min": 13, "max": 32 },
-        "air_humidity": { "min": 20 },
-        "illuminance": { "min": 5000, "max": 60000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 21, "amount": { "mode": "pot_fraction", "fraction": 0.1 } }],
-      "notes": "Water deeply but rarely."
+    "flowering": {
+      "limits": { "soil_moisture": { "min": 35, "max": 70 }, "air_temperature": { "min": 15, "max": 28 }, "air_humidity": { "min": 45 }, "illuminance": { "min": 3000, "max": 30000 } },
+      "every_days": 5, "fraction": 0.2,
+      "notes": "Keep slightly moist while flowering."
     },
-    {
-      "id": "basil",
-      "name": "Basil",
-      "icon": "mdi:sprout",
-      "limits": {
-        "soil_moisture": { "min": 40, "max": 75 },
-        "air_temperature": { "min": 15, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 10000, "max": 60000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 3, "amount": { "mode": "pot_fraction", "fraction": 0.25 } }],
-      "notes": "Water at the base, not over the leaves."
+    "orchid": {
+      "limits": { "soil_moisture": { "min": 20, "max": 60 }, "air_temperature": { "min": 18, "max": 30 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 3000, "max": 20000 } },
+      "every_days": 7, "fraction": 0.1,
+      "notes": "In bark, sensors read low. Water when the roots turn silvery."
     },
-    {
-      "id": "calathea",
-      "name": "Calathea (prayer plant)",
-      "aliases": ["Goeppertia", "Maranta"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 45, "max": 80 },
-        "air_temperature": { "min": 18, "max": 29 },
-        "air_humidity": { "min": 60 },
-        "illuminance": { "min": 800, "max": 15000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 5, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": "Sensitive to dry air and hard tap water."
+    "herb_moist": {
+      "limits": { "soil_moisture": { "min": 40, "max": 75 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 10000, "max": 60000 } },
+      "every_days": 3, "fraction": 0.25,
+      "notes": "Sunny windowsill. Don't let the pot stand in water."
     },
-    {
-      "id": "chinese_evergreen",
-      "name": "Chinese evergreen",
-      "aliases": ["Aglaonema"],
-      "icon": "mdi:leaf",
-      "limits": {
-        "soil_moisture": { "min": 30, "max": 65 },
-        "air_temperature": { "min": 16, "max": 30 },
-        "air_humidity": { "min": 40 },
-        "illuminance": { "min": 800, "max": 20000 }
-      },
-      "routines": [{ "kind": "water", "trigger": "sensor_or_interval", "every_days": 8, "amount": { "mode": "pot_fraction", "fraction": 0.2 } }],
-      "notes": ""
+    "herb_dry": {
+      "limits": { "soil_moisture": { "min": 15, "max": 50 }, "air_temperature": { "min": 10, "max": 30 }, "air_humidity": { "min": 30 }, "illuminance": { "min": 15000, "max": 80000 } },
+      "every_days": 7, "fraction": 0.15,
+      "notes": "Mediterranean herb: full sun, let the soil dry between waterings."
+    },
+    "vegetable": {
+      "limits": { "soil_moisture": { "min": 45, "max": 80 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 15000, "max": 80000 } },
+      "every_days": 2, "fraction": 0.3,
+      "notes": "Thirsty and sun-loving, especially when fruiting."
+    },
+    "carnivorous": {
+      "limits": { "soil_moisture": { "min": 60, "max": 95 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 10000, "max": 60000 } },
+      "every_days": 3, "fraction": 0.25,
+      "notes": "Keep wet, using rain or distilled water only."
     }
+  },
+  "presets": [
+    { "id": "succulent", "name": "Succulent (generic)", "icon": "mdi:cactus", "profile": "succulent" },
+    { "id": "cactus", "name": "Cactus (generic)", "icon": "mdi:cactus", "profile": "cactus" },
+    { "id": "tropical_foliage", "name": "Tropical foliage (generic)", "icon": "mdi:leaf", "profile": "tropical_foliage" },
+    { "id": "fern", "name": "Fern (generic)", "icon": "mdi:leaf", "profile": "fern" },
+    { "id": "flowering", "name": "Flowering houseplant (generic)", "icon": "mdi:flower-tulip", "profile": "flowering" },
+    { "id": "herbs", "name": "Kitchen herbs (generic)", "icon": "mdi:sprout", "profile": "herb_moist" },
+
+    { "id": "monstera", "name": "Monstera", "aliases": ["Swiss cheese plant", "Monstera deliciosa"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "illuminance": { "min": 1500, "max": 30000 } }, "notes": "Let the top few cm dry out between waterings." },
+    { "id": "monstera_adansonii", "name": "Swiss cheese vine", "aliases": ["Monstera adansonii"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "air_humidity": { "min": 50 } } },
+    { "id": "pothos", "name": "Pothos", "aliases": ["Devil's ivy", "Epipremnum aureum"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 25, "max": 70 } }, "notes": "Droopy leaves mean it is thirsty." },
+    { "id": "satin_pothos", "name": "Satin pothos", "aliases": ["Scindapsus pictus"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 25, "max": 65 } }, "every_days": 8, "notes": "Curling leaves mean it is thirsty." },
+    { "id": "philodendron_climbing", "name": "Philodendron, climbing", "aliases": ["Heartleaf philodendron", "Philodendron hederaceum"], "icon": "mdi:leaf", "profile": "aroid" },
+    { "id": "philodendron_upright", "name": "Philodendron, upright", "aliases": ["Philodendron Birkin", "Pink Princess", "Philodendron xanadu"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "air_humidity": { "min": 50 } } },
+    { "id": "arrowhead_plant", "name": "Arrowhead plant", "aliases": ["Syngonium"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 35, "max": 75 } }, "every_days": 6 },
+    { "id": "chinese_evergreen", "name": "Chinese evergreen", "aliases": ["Aglaonema"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 30, "max": 65 }, "air_temperature": { "min": 16, "max": 30 }, "illuminance": { "min": 800, "max": 20000 } }, "every_days": 8, "notes": "Copes with low light." },
+    { "id": "dumb_cane", "name": "Dumb cane", "aliases": ["Dieffenbachia"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "air_temperature": { "min": 16, "max": 30 } }, "notes": "Sap is irritating: keep away from pets and children." },
+    { "id": "alocasia", "name": "Alocasia", "aliases": ["Elephant ear", "African mask plant"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "limits": { "illuminance": { "min": 2000, "max": 25000 } }, "notes": "Drops leaves when cold or dry. Slows down in winter." },
+    { "id": "anthurium", "name": "Anthurium", "aliases": ["Flamingo flower", "Laceleaf"], "icon": "mdi:flower", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 35, "max": 70 }, "air_temperature": { "min": 18, "max": 30 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 2000, "max": 25000 } }, "notes": "Bright, indirect light keeps it flowering." },
+    { "id": "peace_lily", "name": "Peace lily", "aliases": ["Spathiphyllum"], "icon": "mdi:flower", "profile": "tropical_humid",
+      "limits": { "soil_moisture": { "min": 40, "max": 80 }, "air_temperature": { "min": 16, "max": 30 }, "air_humidity": { "min": 50 } }, "fraction": 0.25,
+      "notes": "Likes evenly moist soil and wilts dramatically when dry." },
+
+    { "id": "snake_plant", "name": "Snake plant", "aliases": ["Sansevieria", "Dracaena trifasciata", "Mother-in-law's tongue"], "icon": "mdi:leaf", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 15, "max": 60 } } },
+    { "id": "zz_plant", "name": "ZZ plant", "aliases": ["Zamioculcas zamiifolia", "Zanzibar gem"], "icon": "mdi:leaf", "profile": "dry_foliage",
+      "limits": { "air_temperature": { "min": 15, "max": 30 }, "illuminance": { "min": 500, "max": 25000 } }, "notes": "Stores water in its roots. Let it dry out fully." },
+    { "id": "cast_iron_plant", "name": "Cast iron plant", "aliases": ["Aspidistra"], "icon": "mdi:leaf", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 20, "max": 60 }, "air_temperature": { "min": 7, "max": 30 }, "illuminance": { "min": 300, "max": 15000 } }, "every_days": 10, "notes": "Thrives on neglect and low light." },
+    { "id": "dragon_tree", "name": "Dragon tree", "aliases": ["Dracaena marginata"], "icon": "mdi:palm-tree", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 20, "max": 60 }, "air_temperature": { "min": 15, "max": 30 }, "illuminance": { "min": 1500, "max": 30000 } }, "every_days": 10, "notes": "Sensitive to fluoride: brown tips mean tap water or dry air." },
+    { "id": "corn_plant", "name": "Corn plant", "aliases": ["Dracaena fragrans", "Mass cane"], "icon": "mdi:palm-tree", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 25, "max": 60 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 1000, "max": 25000 } }, "every_days": 10 },
+    { "id": "yucca", "name": "Yucca", "aliases": ["Spineless yucca", "Yucca elephantipes"], "icon": "mdi:palm-tree", "profile": "dry_foliage",
+      "limits": { "illuminance": { "min": 5000, "max": 60000 } }, "notes": "Likes bright light; water sparingly." },
+    { "id": "ponytail_palm", "name": "Ponytail palm", "aliases": ["Beaucarnea recurvata", "Elephant's foot"], "icon": "mdi:palm-tree", "profile": "succulent",
+      "limits": { "illuminance": { "min": 5000, "max": 60000 } }, "every_days": 21, "notes": "Stores water in its swollen trunk." },
+    { "id": "hoya", "name": "Hoya", "aliases": ["Wax plant", "Hoya carnosa"], "icon": "mdi:flower", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 15, "max": 55 }, "air_temperature": { "min": 15, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 3000, "max": 30000 } }, "every_days": 10, "notes": "Don't move or remove the flower spurs." },
+    { "id": "peperomia", "name": "Peperomia", "aliases": ["Radiator plant", "Baby rubber plant"], "icon": "mdi:leaf", "profile": "dry_foliage",
+      "limits": { "soil_moisture": { "min": 15, "max": 55 }, "air_temperature": { "min": 16, "max": 30 }, "air_humidity": { "min": 40 }, "illuminance": { "min": 1000, "max": 20000 } }, "every_days": 10, "fraction": 0.12 },
+    { "id": "chinese_money_plant", "name": "Chinese money plant", "aliases": ["Pilea peperomioides", "Pancake plant"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "soil_moisture": { "min": 25, "max": 60 }, "air_temperature": { "min": 13, "max": 30 } }, "every_days": 8, "notes": "Turn the pot weekly so it grows straight." },
+    { "id": "spider_plant", "name": "Spider plant", "aliases": ["Chlorophytum comosum"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "air_temperature": { "min": 12, "max": 29 } }, "notes": "" },
+
+    { "id": "fiddle_leaf_fig", "name": "Fiddle leaf fig", "aliases": ["Ficus lyrata"], "icon": "mdi:tree", "profile": "ficus",
+      "every_days": 7, "notes": "Dislikes being moved and cold draughts." },
+    { "id": "rubber_plant", "name": "Rubber plant", "aliases": ["Ficus elastica"], "icon": "mdi:tree", "profile": "ficus",
+      "limits": { "soil_moisture": { "min": 25, "max": 65 }, "air_temperature": { "min": 15, "max": 30 }, "illuminance": { "min": 2000, "max": 35000 } }, "notes": "" },
+    { "id": "weeping_fig", "name": "Weeping fig", "aliases": ["Ficus benjamina"], "icon": "mdi:tree", "profile": "ficus",
+      "notes": "Drops leaves when moved or in draughts; it recovers." },
+    { "id": "ficus_audrey", "name": "Ficus Audrey", "aliases": ["Ficus benghalensis"], "icon": "mdi:tree", "profile": "ficus" },
+    { "id": "umbrella_plant", "name": "Umbrella plant", "aliases": ["Schefflera"], "icon": "mdi:tree", "profile": "ficus",
+      "limits": { "soil_moisture": { "min": 25, "max": 60 }, "air_temperature": { "min": 13, "max": 30 }, "illuminance": { "min": 2000, "max": 30000 } } },
+    { "id": "money_tree", "name": "Money tree", "aliases": ["Pachira aquatica"], "icon": "mdi:tree", "profile": "ficus",
+      "limits": { "air_humidity": { "min": 45 } }, "every_days": 7 },
+
+    { "id": "parlour_palm", "name": "Parlour palm", "aliases": ["Chamaedorea elegans"], "icon": "mdi:palm-tree", "profile": "palm",
+      "limits": { "illuminance": { "min": 800, "max": 20000 } }, "notes": "Copes with low light." },
+    { "id": "areca_palm", "name": "Areca palm", "aliases": ["Butterfly palm", "Dypsis lutescens"], "icon": "mdi:palm-tree", "profile": "palm",
+      "limits": { "air_humidity": { "min": 50 }, "illuminance": { "min": 3000, "max": 35000 } } },
+    { "id": "kentia_palm", "name": "Kentia palm", "aliases": ["Howea forsteriana"], "icon": "mdi:palm-tree", "profile": "palm",
+      "limits": { "soil_moisture": { "min": 30, "max": 65 }, "illuminance": { "min": 1500, "max": 25000 } }, "every_days": 9 },
+    { "id": "majesty_palm", "name": "Majesty palm", "aliases": ["Ravenea rivularis"], "icon": "mdi:palm-tree", "profile": "palm",
+      "limits": { "soil_moisture": { "min": 45, "max": 80 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 5000, "max": 40000 } }, "every_days": 4 },
+    { "id": "bird_of_paradise", "name": "Bird of paradise", "aliases": ["Strelitzia"], "icon": "mdi:palm-tree", "profile": "palm",
+      "limits": { "soil_moisture": { "min": 30, "max": 65 }, "air_temperature": { "min": 15, "max": 30 }, "illuminance": { "min": 10000, "max": 60000 } }, "every_days": 7, "notes": "Needs lots of light to thrive." },
+
+    { "id": "calathea", "name": "Calathea", "aliases": ["Prayer plant", "Goeppertia"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "notes": "Sensitive to dry air and hard tap water." },
+    { "id": "maranta", "name": "Prayer plant", "aliases": ["Maranta leuconeura"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "notes": "Folds its leaves up at night. Use soft water." },
+    { "id": "stromanthe", "name": "Stromanthe Triostar", "aliases": ["Stromanthe sanguinea"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "limits": { "illuminance": { "min": 1500, "max": 20000 } } },
+    { "id": "nerve_plant", "name": "Nerve plant", "aliases": ["Fittonia"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "limits": { "soil_moisture": { "min": 50, "max": 85 } }, "every_days": 3, "notes": "Faints when dry, then recovers quickly after watering." },
+    { "id": "polka_dot_plant", "name": "Polka dot plant", "aliases": ["Hypoestes"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "limits": { "illuminance": { "min": 3000, "max": 30000 } }, "every_days": 4 },
+    { "id": "croton", "name": "Croton", "aliases": ["Codiaeum variegatum"], "icon": "mdi:leaf", "profile": "tropical_humid",
+      "limits": { "soil_moisture": { "min": 40, "max": 75 }, "illuminance": { "min": 5000, "max": 50000 } }, "notes": "Needs bright light to keep its colours." },
+    { "id": "begonia", "name": "Begonia", "aliases": ["Rex begonia", "Begonia maculata", "Polka dot begonia"], "icon": "mdi:flower", "profile": "tropical_humid",
+      "limits": { "soil_moisture": { "min": 35, "max": 70 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 1500, "max": 20000 } }, "notes": "Water the soil, not the leaves." },
+    { "id": "tradescantia", "name": "Tradescantia", "aliases": ["Wandering dude", "Inch plant"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "illuminance": { "min": 3000, "max": 30000 } }, "every_days": 6 },
+    { "id": "english_ivy", "name": "English ivy", "aliases": ["Hedera helix"], "icon": "mdi:leaf", "profile": "aroid",
+      "limits": { "air_temperature": { "min": 10, "max": 24 } }, "notes": "Prefers it cool; watch for spider mites in dry air." },
+    { "id": "coleus", "name": "Coleus", "aliases": ["Plectranthus scutellarioides"], "icon": "mdi:leaf", "profile": "tropical_foliage",
+      "limits": { "soil_moisture": { "min": 40, "max": 75 }, "illuminance": { "min": 3000, "max": 40000 } }, "every_days": 4 },
+    { "id": "oxalis", "name": "Oxalis", "aliases": ["False shamrock", "Purple shamrock"], "icon": "mdi:clover", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 30, "max": 65 } }, "every_days": 6, "notes": "Rests in summer or winter: let it dry out then." },
+
+    { "id": "boston_fern", "name": "Boston fern", "aliases": ["Nephrolepis exaltata"], "icon": "mdi:leaf", "profile": "fern" },
+    { "id": "maidenhair_fern", "name": "Maidenhair fern", "aliases": ["Adiantum"], "icon": "mdi:leaf", "profile": "fern",
+      "limits": { "soil_moisture": { "min": 55, "max": 85 }, "air_humidity": { "min": 65 } }, "every_days": 3, "notes": "Never let it dry out." },
+    { "id": "birds_nest_fern", "name": "Bird's nest fern", "aliases": ["Asplenium nidus"], "icon": "mdi:leaf", "profile": "fern",
+      "limits": { "soil_moisture": { "min": 40, "max": 75 } }, "every_days": 5, "notes": "Water around the centre, not into it." },
+    { "id": "asparagus_fern", "name": "Asparagus fern", "aliases": ["Asparagus setaceus"], "icon": "mdi:leaf", "profile": "fern",
+      "limits": { "soil_moisture": { "min": 40, "max": 75 }, "air_humidity": { "min": 50 } }, "every_days": 5 },
+
+    { "id": "aloe_vera", "name": "Aloe vera", "icon": "mdi:cactus", "profile": "succulent",
+      "limits": { "soil_moisture": { "min": 5, "max": 40 }, "air_temperature": { "min": 13, "max": 32 }, "air_humidity": { "min": 20 }, "illuminance": { "min": 5000, "max": 60000 } },
+      "notes": "Water deeply but rarely." },
+    { "id": "jade_plant", "name": "Jade plant", "aliases": ["Money plant", "Crassula ovata"], "icon": "mdi:cactus", "profile": "succulent" },
+    { "id": "echeveria", "name": "Echeveria", "icon": "mdi:cactus", "profile": "succulent",
+      "limits": { "illuminance": { "min": 15000, "max": 80000 } }, "notes": "Water the soil, not the rosette." },
+    { "id": "haworthia", "name": "Haworthia", "aliases": ["Zebra plant"], "icon": "mdi:cactus", "profile": "succulent",
+      "limits": { "illuminance": { "min": 3000, "max": 40000 } }, "notes": "Happy in less light than most succulents." },
+    { "id": "string_of_pearls", "name": "String of pearls", "aliases": ["Senecio rowleyanus", "Curio rowleyanus"], "icon": "mdi:cactus", "profile": "succulent",
+      "every_days": 14, "notes": "Shrivelled pearls mean thirsty; mushy ones mean too wet." },
+    { "id": "string_of_hearts", "name": "String of hearts", "aliases": ["Ceropegia woodii"], "icon": "mdi:heart", "profile": "succulent",
+      "limits": { "soil_moisture": { "min": 10, "max": 45 }, "illuminance": { "min": 5000, "max": 50000 } }, "every_days": 12 },
+    { "id": "kalanchoe", "name": "Kalanchoe", "aliases": ["Flaming Katy"], "icon": "mdi:flower", "profile": "succulent",
+      "limits": { "soil_moisture": { "min": 10, "max": 45 } }, "every_days": 12, "notes": "Flowers last for weeks in bright light." },
+    { "id": "christmas_cactus", "name": "Christmas cactus", "aliases": ["Schlumbergera", "Thanksgiving cactus"], "icon": "mdi:cactus", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 25, "max": 60 }, "illuminance": { "min": 2000, "max": 25000 } }, "every_days": 7, "notes": "A forest cactus: more water than desert cacti." },
+
+    { "id": "orchid", "name": "Orchid (Phalaenopsis)", "aliases": ["Moth orchid"], "icon": "mdi:flower", "profile": "orchid" },
+    { "id": "african_violet", "name": "African violet", "aliases": ["Saintpaulia"], "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 40, "max": 70 }, "air_temperature": { "min": 18, "max": 27 }, "air_humidity": { "min": 50 }, "illuminance": { "min": 2000, "max": 15000 } }, "every_days": 5, "fraction": 0.15,
+      "notes": "Water from below with room-temperature water; keep the leaves dry." },
+    { "id": "bromeliad", "name": "Bromeliad", "aliases": ["Guzmania", "Vriesea"], "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 25, "max": 60 }, "air_humidity": { "min": 50 } }, "every_days": 7, "fraction": 0.1, "notes": "Keep a little water in the central cup." },
+    { "id": "poinsettia", "name": "Poinsettia", "aliases": ["Euphorbia pulcherrima"], "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "air_temperature": { "min": 16, "max": 26 } }, "every_days": 6, "notes": "Hates cold draughts and soggy soil." },
+    { "id": "cyclamen", "name": "Cyclamen", "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "air_temperature": { "min": 10, "max": 20 } }, "every_days": 5, "notes": "Likes it cool; water from below." },
+    { "id": "hibiscus", "name": "Hibiscus", "aliases": ["Chinese hibiscus"], "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 40, "max": 75 }, "illuminance": { "min": 10000, "max": 60000 } }, "every_days": 4 },
+    { "id": "gardenia", "name": "Gardenia", "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "soil_moisture": { "min": 45, "max": 75 }, "air_temperature": { "min": 16, "max": 26 }, "air_humidity": { "min": 55 } }, "every_days": 4, "notes": "Fussy: soft water, steady warmth, humid air." },
+    { "id": "jasmine", "name": "Jasmine", "aliases": ["Jasminum polyanthum"], "icon": "mdi:flower", "profile": "flowering",
+      "limits": { "illuminance": { "min": 8000, "max": 50000 } }, "every_days": 5 },
+    { "id": "lavender", "name": "Lavender", "icon": "mdi:flower", "profile": "herb_dry" },
+
+    { "id": "basil", "name": "Basil", "icon": "mdi:sprout", "profile": "herb_moist",
+      "notes": "Water at the base, not over the leaves." },
+    { "id": "mint", "name": "Mint", "icon": "mdi:sprout", "profile": "herb_moist",
+      "limits": { "soil_moisture": { "min": 45, "max": 80 }, "illuminance": { "min": 5000, "max": 50000 } }, "notes": "Spreads fast: best in its own pot." },
+    { "id": "parsley", "name": "Parsley", "icon": "mdi:sprout", "profile": "herb_moist" },
+    { "id": "coriander", "name": "Coriander", "aliases": ["Cilantro"], "icon": "mdi:sprout", "profile": "herb_moist",
+      "notes": "Bolts in heat; sow little and often." },
+    { "id": "chives", "name": "Chives", "icon": "mdi:sprout", "profile": "herb_moist" },
+    { "id": "rosemary", "name": "Rosemary", "icon": "mdi:sprout", "profile": "herb_dry" },
+    { "id": "thyme", "name": "Thyme", "icon": "mdi:sprout", "profile": "herb_dry" },
+    { "id": "oregano", "name": "Oregano", "icon": "mdi:sprout", "profile": "herb_dry" },
+    { "id": "sage", "name": "Sage", "icon": "mdi:sprout", "profile": "herb_dry" },
+
+    { "id": "tomato", "name": "Tomato", "icon": "mdi:fruit-cherries", "profile": "vegetable",
+      "notes": "Water evenly to avoid split fruit." },
+    { "id": "chilli", "name": "Chilli pepper", "aliases": ["Capsicum"], "icon": "mdi:chili-mild", "profile": "vegetable",
+      "limits": { "soil_moisture": { "min": 35, "max": 70 } }, "every_days": 3, "notes": "A little dryness makes the fruit hotter." },
+    { "id": "strawberry", "name": "Strawberry", "icon": "mdi:fruit-cherries", "profile": "vegetable",
+      "limits": { "air_temperature": { "min": 10, "max": 28 } } },
+    { "id": "lettuce", "name": "Lettuce", "aliases": ["Salad leaves"], "icon": "mdi:sprout", "profile": "vegetable",
+      "limits": { "air_temperature": { "min": 7, "max": 24 }, "illuminance": { "min": 8000, "max": 50000 } }, "notes": "Likes it cool; bolts in heat." },
+
+    { "id": "venus_flytrap", "name": "Venus flytrap", "aliases": ["Dionaea muscipula"], "icon": "mdi:flower", "profile": "carnivorous",
+      "notes": "Rain or distilled water only. Needs a cool winter rest." },
+    { "id": "pitcher_plant", "name": "Pitcher plant", "aliases": ["Sarracenia", "Nepenthes"], "icon": "mdi:flower", "profile": "carnivorous",
+      "notes": "Rain or distilled water only." }
   ]
 }

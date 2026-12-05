@@ -107,6 +107,10 @@ class CareStore:
         self.plant(plant_id)["task"] = task
         self.async_schedule_save()
 
+    def known_plants(self) -> list[str]:
+        """Plant ids with stored care state (including deleted plants not yet pruned)."""
+        return list(self._plants)
+
     def prune(self, keep: set[str]) -> None:
         """Forget plants that no longer exist."""
         removed = [p for p in self._plants if p not in keep]

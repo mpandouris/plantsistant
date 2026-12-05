@@ -59,6 +59,9 @@ export interface Plant {
 export interface Preset {
   key: string;
   name: string;
+  label?: string;
+  aliases?: string[];
+  icon?: string | null;
   source: string;
   limits: Record<string, Limits>;
   routines: { trigger: string; every_days: number }[];

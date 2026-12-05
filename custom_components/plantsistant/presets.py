@@ -163,6 +163,19 @@ class Preset:
             notes=str(raw.get("notes", "")),
         )
 
+    @property
+    def label(self) -> str:
+        """Name for pickers, with the best-known other name so search finds it.
+
+        e.g. "Snake plant (Sansevieria)", "Monstera (Swiss cheese plant)".
+        """
+        label = self.name
+        if self.aliases and self.aliases[0].casefold() not in self.name.casefold():
+            label = f"{self.name} ({self.aliases[0]})"
+        if self.source == SOURCE_HOUSEHOLD:
+            label += " · yours"
+        return label
+
     def as_dict(self) -> dict[str, Any]:
         """Serialise (also used by the websocket API)."""
         return {
@@ -170,6 +183,7 @@ class Preset:
             "id": self.id,
             "source": self.source,
             "name": self.name,
+            "label": self.label,
             "version": self.version,
             "aliases": list(self.aliases),
             "icon": self.icon,
@@ -189,7 +203,40 @@ class Preset:
 
 def _load_builtin() -> list[Preset]:
     data = json.loads(BUILTIN_FILE.read_text(encoding="utf-8"))
-    return [Preset.from_dict(SOURCE_BUILTIN, raw) for raw in data["presets"]]
+    profiles: dict[str, dict[str, Any]] = data.get("profiles", {})
+    return [
+        Preset.from_dict(SOURCE_BUILTIN, _resolve_profile(raw, profiles)) for raw in data["presets"]
+    ]
+
+
+def _resolve_profile(raw: dict[str, Any], profiles: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Build a full preset from its care profile plus its own overrides.
+
+    Limits are merged per metric (an override of `min` keeps the profile's `max`);
+    `every_days`, `fraction` and `notes` replace the profile's.
+    """
+    if not (profile_id := raw.get("profile")):
+        return raw
+    if (profile := profiles.get(profile_id)) is None:
+        raise PresetError("invalid_preset", f"{raw.get('id')}: unknown profile {profile_id}")
+    limits = copy.deepcopy(profile.get("limits", {}))
+    for metric, values in raw.get("limits", {}).items():
+        limits[metric] = {**limits.get(metric, {}), **values}
+    routine = {
+        "kind": ROUTINE_WATER,
+        "trigger": "sensor_or_interval",
+        "every_days": raw.get("every_days", profile.get("every_days", 7)),
+        "amount": {
+            "mode": "pot_fraction",
+            "fraction": raw.get("fraction", profile.get("fraction", 0.2)),
+        },
+    }
+    return {
+        **{k: v for k, v in raw.items() if k not in ("profile", "every_days", "fraction")},
+        "limits": limits,
+        "routines": [routine],
+        "notes": raw.get("notes") or profile.get("notes", ""),
+    }
 
 
 class PresetLibrary:

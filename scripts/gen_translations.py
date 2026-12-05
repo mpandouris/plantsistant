@@ -88,13 +88,13 @@ data = {
                     "data": {
                         "name": "Name",
                         "area_id": "Room",
-                        "preset": "Preset",
+                        "preset": "Plant type",
                         "show_all_sensors": "Show all sensors",
                     },
                     "data_description": {
-                        "name": 'What you call this plant, e.g. "Monstera" or "Kitchen basil".',
+                        "name": 'Leave empty to use the plant type, or give it your own name, e.g. "Spiky".',
                         "area_id": "The room (area) the plant is in.",
-                        "preset": "Fills in sensible limits and watering for this kind of plant. You can change them next, and changes only affect this plant.",
+                        "preset": 'Type to search, e.g. "snake". Fills in sensible limits and watering for this kind of plant; changes only affect this plant.',
                         "show_all_sensors": "Normally only sensors of the right type are listed. Turn on to pick from every sensor.",
                     },
                 },
@@ -116,7 +116,7 @@ data = {
                 },
                 "care": {
                     "title": "Limits and watering",
-                    "description": "Preset: {preset}. {notes}\n\nLimits are only asked for measurements that have a sensor. Leave a field empty for no limit.",
+                    "description": "Plant type: {preset}. {notes}\n\nLimits are only asked for measurements that have a sensor. Leave a field empty for no limit.",
                     "data": care_data,
                     "data_description": care_desc,
                 },
@@ -130,6 +130,7 @@ data = {
                 "invalid_entity": "That is not a valid sensor.",
                 "unknown_metric": "Unknown measurement.",
                 "min_not_below_max": "A minimum must be lower than its maximum.",
+                "unknown_type": "Pick a plant type from the list, or Other / not sure.",
                 "invalid_limits": "One of the limits is not valid.",
                 "invalid_routines": "The watering settings are not valid.",
                 "invalid_aggregation": "Choose how to combine the sensors.",
