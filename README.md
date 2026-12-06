@@ -1,65 +1,76 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/mpandouris/plantsistant/main/custom_components/plantsistant/brand/icon@2x.png" alt="" width="96" />
+</p>
+
 # Plantsistant
 
-> **Work in progress: not ready for use yet.** Only beta builds exist until 0.1.
+Plant care for Home Assistant. See how every plant is doing, get told when to water and how much, and never lose your setup.
 
-Plant care for Home Assistant. Pick your plant from 87 plant types based on published care guidance, link any sensors you have (or none), and get watering reminders that say how much to give, sent to whatever to-do list or phone you use.
+![The Plantsistant cards: a summary of who needs you, and every plant by room](https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/hero.png)
 
-- What it will do: [SPEC.md](SPEC.md)
-- How it gets built: [PLAN.md](PLAN.md)
+- **87 plant types** with watering and limits filled in from published care guidance. You can change any value.
+- **Any sensors, or none.** Soil moisture, temperature, light, humidity, CO₂, from any brand. Without sensors it reminds you on a schedule.
+- **Reminders that say how much water to give**, on the card and, if you like, in a to-do list.
+- **Backed up every night.** Updates never change your plants.
 
-## Trying a beta (HA Marketplace)
+## Install
 
-1. **Marketplace → Add from a GitHub link** → `https://github.com/mpandouris/plantsistant`, type **Integration**.
-2. On the Plantsistant page: ⋮ → **Include pre-releases**, then **Install**.
-3. Restart Home Assistant (a full restart), then **Settings → Devices & services → Add integration → Plantsistant**.
-4. Refresh the browser, then add the **Plantsistant** card to a dashboard (Edit dashboard → Add card → search "Plantsistant") and use **+ Add plant**. Plants can also be added from the Plantsistant entry in Settings.
+**1. Get it from the Marketplace** (Home Assistant 2026.11 or newer)
 
-New betas then show up at the top of **Settings** (⋮ → **Refresh information** on the Marketplace page checks right away). ⋮ → **Install another version** rolls back.
+[![Open Plantsistant in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=mpandouris&repository=plantsistant&category=integration)
 
-Home Assistant before 2026.11 has no Marketplace; there the same steps go through HACS (custom repository, beta versions shown).
+Click the button, then **Install**. Until version 0.1.0 is out, first choose ⋮ → **Include pre-releases**.
 
-## Your plants are backed up
+**2. Restart Home Assistant**
 
-Plantsistant backs up all your plants every night, before every update and before a restore. The ⟲ button on the Plantsistant card opens **Backups**: **Back up now**, save a backup to a file, load one, or **Restore…**. Restoring first shows what would happen to each plant (for example a sensor that no longer exists, or a room that was deleted) and lets you restore it without that sensor or skip it, one plant at a time or all at once. Nothing changes until you press Restore, and plants that aren't in the backup are left alone.
+Settings → ⋮ (top right) → **Restart Home Assistant**.
 
-Updates never change your plants' settings. New plant type values only reach a plant when you press **Reload config** on it.
+**3. Add the integration**
 
-## How much water
+[![Add Plantsistant to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=plantsistant)
 
-Plantsistant first estimates the amount from the pot size. After you press **Watered** it asks how much you gave (one tap, or ignore it). With a soil moisture sensor it learns how far 100 ml raises that plant's soil and from then on suggests the amount that brings the soil to the middle of its range.
+Or: Settings → Devices & services → **Add integration** → search **Plantsistant** → **Submit**.
 
-## Where the plant values come from
+![Searching for Plantsistant in Add integration](https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/add-integration.png)
 
-Each plant type starts from published care guidance. Most come from the University of Georgia Extension's table of over 200 indoor plants ("Growing Indoor Plants with Success", B 1318, Table 3, adopted from McConnell 1978). The rest come from other university extension services, botanical gardens and the RHS. Every plant type names its source in [`data/presets.json`](custom_components/plantsistant/data/presets.json).
+**4. Add the cards to a dashboard**
 
-Those sources describe care in words and codes, for example "medium light, 75–200 foot-candles", "65 °F nights, 75 °F days" or "let the surface dry before watering". Plantsistant turns them into numbers with one conversion table (`scales` in the same file):
+Refresh your browser, then open a dashboard → ✏️ Edit → **+ Add card** → search **Plantsistant**. There are two cards:
 
-- **Light:** foot-candles × 10.764 = lux. Light only warns when it's too bright; darkness at night is normal.
-- **Temperature:** the source's night temperature minus about 3 °C is the lower limit, and its day temperature plus about 6 °C is the upper limit.
-- **Humidity:** the lowest humidity the source asks for.
-- **Soil moisture, watering interval and amount:** Plantsistant's own translation of the watering advice. No source gives percentages for soil sensors, and sensors differ from each other.
+- **Plantsistant**: your plants by room, with **+ Add plant**.
+- **Plantsistant summary**: who needs you today, at a glance.
 
-**These are starting points, not exact requirements.** Light, pot, soil, season and your particular sensor all change what a plant needs, and nothing here replaces looking at the plant. Adjust any value: it only changes that one plant, never the plant type or your other plants.
+## Add a plant
 
-- **On the card:** the pencil on a plant → **Pot & watering** tab. Under **Watering (advanced)** you can change how often to water and set your own water amount. Under **Limits (advanced)** you can change the moisture, temperature, light and humidity ranges for the sensors the plant has.
-- **In Settings:** Devices & services → Plantsistant → the plant → **Edit plant**.
+Press **+ Add plant**, search for the plant type and pick its room. Then choose its sensors (or skip) and its pot size. That's it.
 
-Better values for a plant type are welcome as a pull request. Please include a source.
+<img src="https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/add.png" alt="Adding a plant: search for the plant type, then name and room" width="520" />
 
-## Development
+## Watering
 
-Work on a branch off `dev` and open a pull request into `dev`. CI (tests on HA 2025.8 and current HA, hassfest, the Marketplace repo check) runs when the PR is **ready for review**. Drafts are skipped. Releases go `dev` → `main` by PR.
+When a plant is thirsty, water it and tap **Watered**. Tap how much you gave (or ignore it): with a soil moisture sensor, Plantsistant learns the right amount for each plant.
 
-Tests run in Docker, the same way CI does (no local Python needed):
+<img src="https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/watered.png" alt="After tapping Watered: how much did you give?" width="400" />
+<img src="https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/plant.png" alt="A plant's window: readings, watering and what it learned" width="400" />
 
-```bash
-make test        # current stable HA: ruff, mypy, pytest
-make test-min    # minimum supported HA (2025.8)
-make card        # build the dashboard card (frontend/ -> www/plantsistant-card.js)
-make             # all targets
-```
+Tap any plant to see its readings, when to water next and how to care for it.
 
-Release: push a tag. `v0.1.0-beta.1` → pre-release, `v0.1.0` → release. The workflow stamps the version into `manifest.json` and attaches `plantsistant.zip`.
+**Reminders in a to-do list (optional):** Settings → Devices & services → Plantsistant → ⚙️ Configure → pick a list. A task appears when a plant needs water and closes itself once it's watered.
+
+## Backups
+
+Your plants are backed up every night, before every update and before a restore. The ⟲ button on the Plantsistant card opens **Backups**: back up now, save to a file, or restore.
+
+Restoring always shows you first what will happen to each plant, for example a sensor that no longer exists. Restore it without that sensor or skip it, one plant at a time or all at once. Nothing changes until you press **Restore**.
+
+<img src="https://raw.githubusercontent.com/mpandouris/plantsistant/main/docs/images/backups.png" alt="Restoring a backup: decide per plant" width="560" />
+
+## Good to know
+
+- **The plant values are starting points**, not exact requirements: pots, light, seasons and sensors differ. Change any value for one plant with the ✏️ pencil → **Pot & watering**. [Where the values come from](docs/plant-values.md).
+- **Updates never change your plants.** When a plant type gets better values, its plants show **Reload config**; it's your choice to load them.
+- **Home Assistant before 2026.11** has no Marketplace: add `https://github.com/mpandouris/plantsistant` as a custom repository in HACS (type Integration) instead.
+- **Problems or ideas?** [Open an issue](https://github.com/mpandouris/plantsistant/issues). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
