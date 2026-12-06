@@ -16,6 +16,6 @@ make card        # build the dashboard card (frontend/ -> www/plantsistant-card.
 make             # all targets
 ```
 
-Release: push a tag. `v0.1.0-beta.1` → pre-release, `v0.1.0` → release. The workflow stamps the version into `manifest.json` and attaches `plantsistant.zip`.
+Release: `make release-beta V=X.Y.Z-beta.N` (pre-release) or `make release V=X.Y.Z` (on `main`). The workflow stamps the version into `manifest.json` and attaches `plantsistant.zip`.
 
 - README screenshots: `make card && make screenshots` (a demo page with made-up plants, `docs/screenshots/demo.html`).

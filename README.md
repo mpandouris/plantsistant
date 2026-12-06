@@ -19,7 +19,7 @@ Plant care for Home Assistant. See how every plant is doing, get told when to wa
 
 [![Open Plantsistant in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=mpandouris&repository=plantsistant&category=integration)
 
-Click the button, then **Install**. Until version 0.1.0 is out, first choose ⋮ → **Include pre-releases**.
+Click the button, then **Install**.
 
 **2. Restart Home Assistant**
 
