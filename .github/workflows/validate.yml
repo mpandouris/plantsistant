@@ -1,10 +1,15 @@
 name: Validate
 
-# Same triggers as tests.yml: ready-for-review pull requests, the release workflow,
-# and manual runs from the Actions tab.
+# hassfest and the Marketplace (HACS) check. The Marketplace catalog asks for a passing
+# run of both without ignored checks, so besides pull requests and releases they run on
+# every push to main, once a day (the catalog's own rules can change) and by hand.
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_call:
   workflow_dispatch:
 
@@ -27,10 +32,8 @@ jobs:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      # hacs/action validates the repo layout and hacs.json, which the HA Marketplace reads
-      - uses: hacs/action@main
+      # Validates the repository the way the Marketplace catalog does: layout, hacs.json,
+      # manifest, brand images, description, topics, releases. No checks are ignored.
+      - uses: hacs/action@22.5.0
         with:
           category: integration
-          # Phase 4 (HA Marketplace listing) removes these ignores:
-          # brand images, and repository topics (set on GitHub under About).
-          ignore: brands topics

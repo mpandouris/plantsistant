@@ -5,7 +5,7 @@ Bug reports and ideas: [issues](https://github.com/mpandouris/plantsistant/issue
 
 ## Development
 
-Work on a branch off `dev` and open a pull request into `dev`. CI (tests on HA 2025.8 and current HA, hassfest, the Marketplace repo check) runs when the PR is **ready for review**. Drafts are skipped. Releases go `dev` → `main` by PR.
+`main` is the only long-lived branch. Work on a short branch off `main` and open a pull request into `main`; delete the branch once it is merged. Tests (HA 2025.8 and current HA) run when the PR is **ready for review** (drafts are skipped). hassfest and the Marketplace check also run on every push to `main` and once a day.
 
 Tests run in Docker, the same way CI does (no local Python needed):
 

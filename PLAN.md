@@ -59,8 +59,11 @@ Third Reality sensors, the manual checklist done, and a tagged release.
    - **When CI runs (decided 2026-12-04):** only on pull requests that are **ready for review** (drafts
      skip it; "Ready for review" starts it), plus on every release tag (the release workflow runs the
      full checks before publishing) and by hand from the Actions tab. No runs on plain pushes, no nightly.
-   - **Branches:** work happens on short branches off `dev` (`feat/…`, `fix/…`, `ci/…`), merged into `dev`
-     by PR. Betas are tagged on `dev`. A release is a PR `dev` → `main`, then a tag on `main`.
+   - **Branches (changed 2026-12-06, after v1.0.0):** `main` is the only long-lived branch. Work happens
+     on short branches off `main` (`feat/…`, `fix/…`, `ci/…`), merged into `main` by PR and then
+     deleted. Releases and betas are tagged on `main`. hassfest and the Marketplace check also run on
+     every push to `main` and daily, because the Marketplace catalog asks for passing runs.
+     Before v1.0.0: branches off `dev`, betas tagged on `dev`, releases by PR `dev` → `main`.
    - **Until the first stable release (v0.1.0), `main` is kept level with `dev`** (fast-forward after
      each beta). Reason: with no stable release, the Marketplace's "Add from a GitHub link"
      installs from the default branch (`main`) and only offers pre-releases once "beta versions" is
