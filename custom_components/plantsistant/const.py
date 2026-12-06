@@ -42,6 +42,8 @@ DEBOUNCE: Final = timedelta(minutes=30)  # a reading must stay out of range this
 WATERED_GRACE: Final = timedelta(hours=2)  # after watering, the sensor gets time to catch up
 WATER_RISE: Final = 10.0  # moisture rise (percentage points) that counts as watering...
 WATER_RISE_WINDOW: Final = timedelta(minutes=60)  # ...within this time
+LEARN_WINDOW: Final = timedelta(hours=3)  # highest moisture after a watering, for learning
+AMOUNT_EDIT_WINDOW: Final = timedelta(hours=24)  # "how much did you give?" stays open
 
 # Events (SPEC §8)
 EVENT_CARE_DUE: Final = f"{DOMAIN}_care_due"
@@ -52,6 +54,8 @@ EVENT_SENSOR_ISSUE: Final = f"{DOMAIN}_sensor_issue"
 
 DATA_CARE_STORE: Final = "care_store"  # hass.data[DOMAIN][DATA_CARE_STORE] -> CareStore
 SERVICE_MARK_WATERED: Final = "mark_watered"
+SERVICE_BACKUP: Final = "backup"
+DATA_BACKUPS: Final = "backups"  # hass.data[DOMAIN][DATA_BACKUPS] -> BackupManager
 
 # Plant status values (SPEC §7.2)
 STATUS_OK: Final = "ok"

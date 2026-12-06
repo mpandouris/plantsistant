@@ -205,9 +205,16 @@ The amount is worked out per plant from the routine's rule:
   volumes the household can change) or as an exact volume or diameter.
 - `until_drain`: the text "water until it drains" (no number).
 
-It is shown rounded ("about 300 ml") in the user's units. The amount is an **estimate**, since a
-moisture sensor can't measure volume. Later version: learn from history (how much the moisture rose
-after the last watering) and suggest an adjustment.
+It is shown rounded ("about 300 ml") in the user's units. A moisture sensor can't measure volume, so
+the amount starts as an **estimate** and is then **learned** (plants with a soil moisture sensor):
+- Each watering keeps the moisture just before it and the highest moisture in the 3 hours after it,
+  with the amount given. "Watered" records the suggested amount; the card then asks "How much did
+  you give?" (Less / About / More / Other) to correct it. `mark_watered` also takes `amount_ml`.
+- From 2 or more waterings with a known amount and a visible rise, the median rise per 100 ml is
+  learned (last 10 waterings kept).
+- The suggestion is then the amount that brings the soil from its current reading to the middle of
+  its moisture range, kept between a quarter and three times the estimate.
+- An amount the household set themselves (`fixed`) is never replaced.
 
 ### 7.5 Detecting that a plant was watered
 - Automatic: moisture rises by at least X % (default 10) within Y minutes (default 60) → a `watered`
@@ -302,6 +309,25 @@ non-admin household member can use the card. Hub settings (backends, templates) 
 - Plants: subentry data (name, area, sources, limits, routines, pot, `preset_ref`).
 - `.storage/plantsistant.state`: last watered, routine due state, open task mappings per backend, snoozes,
   DLI accumulators, watering history (for learning amounts later). Survives restarts.
+- `.storage/plantsistant.backups`: backups of all plants (see below) and the last version that ran.
+
+### 11.1 Backups and updates
+
+Plantsistant never throws a household's plants away, and an update never changes them destructively.
+
+- **Backups** of every plant (settings, sensors, care history) and of the household's own plant types:
+  every night at 03:00 (last 7 kept), on demand ("Back up now" on the card, or the `plantsistant.backup`
+  service; last 10), before running a new version (last 5) and before a restore (last 5). A backup can
+  be saved as a file and loaded again.
+- **Restore is reviewed first.** For each plant in the backup the card shows what would happen: added
+  back (deleted since), unchanged, or changed since. Anything in the way is listed: sensors that no
+  longer exist, soil sensors now used by another plant, a room that was deleted. The household picks
+  per plant (or for all at once): restore without what is missing, or skip; a changed plant is kept
+  unless they choose to replace it. Plants come back under their old id, so their entities and history
+  return. Plants that are not in the backup are never touched.
+- **Updates:** data changes between versions are additive migrations that keep every value the
+  household set. Before a new version runs, the plants are backed up as they were. New plant type
+  values are never applied by themselves ("Reload config" is the household's choice).
 
 ---
 

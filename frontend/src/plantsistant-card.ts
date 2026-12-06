@@ -26,6 +26,8 @@ import {
   loadPresets,
 } from "./shared";
 import "./summary-card";
+import "./backups";
+import { suggestedAmount } from "./watering";
 
 import {
   ERRORS,
@@ -92,6 +94,8 @@ export class PlantsistantCard extends LitElement {
   @state() private _watered = new Set<string>();
   @state() private _info = new Set<string>();
   @state() private _presets: Preset[] = [];
+  @state() private _backupsOpen = false;
+  @state() private _asking?: { plant: Plant; suggested: number | null };
 
   private _hass?: HomeAssistant;
   private _entitySignature = "";
@@ -197,13 +201,31 @@ export class PlantsistantCard extends LitElement {
             <div class="title">${this._config.title ?? "Plants"}</div>
             ${groups.length ? html`<div class="summary">${this._summary()}</div>` : nothing}
           </div>
-          ${showAdd
-            ? html`<button class="primary" @click=${() => this._openWizard(this._config.area)}>
-                <ha-icon icon="mdi:plus"></ha-icon>Add plant
-              </button>`
-            : nothing}
+          <div class="head-actions">
+            <button
+              class="icon"
+              title="Backups"
+              aria-label="Backups"
+              @click=${() => (this._backupsOpen = true)}
+            >
+              <ha-icon icon="mdi:backup-restore"></ha-icon>
+            </button>
+            ${showAdd
+              ? html`<button class="primary" @click=${() => this._openWizard(this._config.area)}>
+                  <ha-icon icon="mdi:plus"></ha-icon>Add plant
+                </button>`
+              : nothing}
+          </div>
         </div>
         ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
+        ${this._asking
+          ? html`<plantsistant-amount-ask
+              .hass=${this._hass}
+              .plant=${this._asking.plant}
+              .suggested=${this._asking.suggested}
+              @closed=${() => (this._asking = undefined)}
+            ></plantsistant-amount-ask>`
+          : nothing}
         ${!this._error && groups.length === 0
           ? html`<div class="empty">
               ${moodSvg("no_sensors", "big")}
@@ -230,6 +252,15 @@ export class PlantsistantCard extends LitElement {
           `,
         )}
         ${this._wizard ? this._renderWizard() : nothing}
+        ${this._backupsOpen
+          ? html`<plantsistant-backups
+              .hass=${this._hass}
+              @closed=${() => {
+                this._backupsOpen = false;
+                void this._load();
+              }}
+            ></plantsistant-backups>`
+          : nothing}
       </ha-card>
     `;
   }
@@ -423,7 +454,9 @@ export class PlantsistantCard extends LitElement {
   private async _markWatered(plant: Plant): Promise<void> {
     const entityId = plant.entities.mark_watered;
     if (!entityId || !this._hass) return;
+    const suggested = suggestedAmount(this._hass, plant);
     await this._hass.callService("button", "press", { entity_id: entityId });
+    this._asking = { plant, suggested };
     this._watered = new Set([...this._watered, plant.plant_id]);
     window.setTimeout(() => {
       const next = new Set(this._watered);
@@ -1092,6 +1125,15 @@ export class PlantsistantCard extends LitElement {
       background: none;
       border: none;
       color: var(--primary-color);
+    }
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .head-actions button.icon {
+      --mdc-icon-size: 22px;
+      padding: 6px;
     }
     .header {
       display: flex;

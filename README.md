@@ -18,6 +18,16 @@ New betas then show up at the top of **Settings** (⋮ → **Refresh information
 
 Home Assistant before 2026.11 has no Marketplace; there the same steps go through HACS (custom repository, beta versions shown).
 
+## Your plants are backed up
+
+Plantsistant backs up all your plants every night, before every update and before a restore. The ⟲ button on the Plantsistant card opens **Backups**: **Back up now**, save a backup to a file, load one, or **Restore…**. Restoring first shows what would happen to each plant (for example a sensor that no longer exists, or a room that was deleted) and lets you restore it without that sensor or skip it, one plant at a time or all at once. Nothing changes until you press Restore, and plants that aren't in the backup are left alone.
+
+Updates never change your plants' settings. New plant type values only reach a plant when you press **Reload config** on it.
+
+## How much water
+
+Plantsistant first estimates the amount from the pot size. After you press **Watered** it asks how much you gave (one tap, or ignore it). With a soil moisture sensor it learns how far 100 ml raises that plant's soil and from then on suggests the amount that brings the soil to the middle of its range.
+
 ## Where the plant values come from
 
 Each plant type starts from published care guidance. Most come from the University of Georgia Extension's table of over 200 indoor plants ("Growing Indoor Plants with Success", B 1318, Table 3, adopted from McConnell 1978). The rest come from other university extension services, botanical gardens and the RHS. Every plant type names its source in [`data/presets.json`](custom_components/plantsistant/data/presets.json).

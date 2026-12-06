@@ -8,6 +8,7 @@ watered and whether it is currently due (so a restart never announces it twice).
 from __future__ import annotations
 
 from datetime import datetime
+import math
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
@@ -66,8 +67,67 @@ def water_amount_ml(routine: dict[str, Any], pot: dict[str, Any] | None) -> floa
         ml = float(amount["fraction"]) * pot_volume_ml(pot)
     else:
         return None
+    return round_amount(ml)
+
+
+def round_amount(ml: float) -> float:
+    """Round millilitres to a friendly number (10 ml steps, 50 ml from half a litre)."""
     step = 10 if ml < 500 else 50
-    return float(max(step, round(ml / step) * step))
+    return float(max(step, math.floor(ml / step + 0.5) * step))  # halves round up
+
+
+# --- learned amounts (SPEC §7.4) -----------------------------------------------------
+#
+# Each watering is kept with the moisture just before it and the highest moisture in the
+# hours after it. From waterings with a known amount Plantsistant learns how many
+# percentage points 100 ml raise this plant's soil, and suggests the amount that brings
+# the soil from where it is now to the middle of its good range.
+
+LEARN_MIN_SAMPLES: Final = 2  # waterings needed before amounts are learned
+LEARN_MAX_SAMPLES: Final = 10  # waterings kept per plant
+LEARN_MIN_RISE: Final = 1.0  # smaller rises say nothing (sensor noise, water ran off)
+
+
+def moisture_target(limits: dict[str, Any]) -> float | None:
+    """Moisture to water up to: the middle of the plant's good range."""
+    soil = limits.get("soil_moisture") or {}
+    lo, hi = soil.get("min"), soil.get("max")
+    if lo is not None and hi is not None:
+        return (float(lo) + float(hi)) / 2
+    return None
+
+
+def points_per_100ml(samples: list[dict[str, Any]]) -> tuple[float | None, int]:
+    """Learned moisture rise per 100 ml (median), and how many waterings it is from."""
+    rates = sorted(
+        (s["after"] - s["before"]) / s["amount_ml"] * 100
+        for s in samples
+        if s.get("amount_ml")
+        and s.get("before") is not None
+        and s.get("after") is not None
+        and s["after"] - s["before"] >= LEARN_MIN_RISE
+    )
+    if len(rates) < LEARN_MIN_SAMPLES:
+        return None, len(rates)
+    mid = len(rates) // 2
+    median = rates[mid] if len(rates) % 2 else (rates[mid - 1] + rates[mid]) / 2
+    return median, len(rates)
+
+
+def suggested_amount_ml(
+    estimate: float | None, current: float | None, target: float | None, rate: float | None
+) -> float | None:
+    """Water to give now: learned from past waterings when possible, else the estimate.
+
+    Kept between a quarter and three times the estimate, so one odd reading never asks
+    for a flood.
+    """
+    if rate is None or rate <= 0 or current is None or target is None or current >= target:
+        return estimate
+    ml = (target - current) / rate * 100
+    if estimate:
+        ml = min(max(ml, estimate / 4), estimate * 3)
+    return round_amount(ml)
 
 
 class CareStore:

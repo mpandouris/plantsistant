@@ -16,6 +16,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 import { ERRORS } from "./strings";
+import { learningText, suggestedAmount } from "./watering";
 import { METRIC_LABELS } from "./strings";
 import {
   METRIC_ICONS,
@@ -82,6 +83,7 @@ export class PlantsistantSummaryCard extends LitElement {
   @state() private _presets: Preset[] = [];
   @state() private _error?: string;
   @state() private _watered = new Set<string>();
+  @state() private _asking?: { plant: Plant; suggested: number | null };
   /** The plant shown in the info window. */
   @state() private _open?: string;
 
@@ -298,6 +300,9 @@ export class PlantsistantSummaryCard extends LitElement {
         </div>
 
         ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
+        ${this._asking && this._open !== this._asking.plant.plant_id
+          ? this._renderAsk()
+          : nothing}
 
         ${batteries.length || updates.length
           ? html`<div class="notices">
@@ -492,13 +497,25 @@ export class PlantsistantSummaryCard extends LitElement {
   private async _markWatered(plant: Plant): Promise<void> {
     const entityId = plant.entities.mark_watered;
     if (!entityId || !this._hass) return;
+    const suggested = suggestedAmount(this._hass, plant);
     await this._hass.callService("button", "press", { entity_id: entityId });
+    this._asking = { plant, suggested };
     this._watered = new Set([...this._watered, plant.plant_id]);
     window.setTimeout(() => {
       const next = new Set(this._watered);
       next.delete(plant.plant_id);
       this._watered = next;
     }, 3000);
+  }
+
+  private _renderAsk(): TemplateResult {
+    const ask = this._asking!;
+    return html`<plantsistant-amount-ask
+      .hass=${this._hass}
+      .plant=${ask.plant}
+      .suggested=${ask.suggested}
+      @closed=${() => (this._asking = undefined)}
+    ></plantsistant-amount-ask>`;
   }
 
   // --- plant window (tap a plant) -----------------------------------------------------
@@ -584,6 +601,7 @@ export class PlantsistantSummaryCard extends LitElement {
               ${watered ? "Thanks!" : "I watered it"}
             </button>`
           : nothing}
+        ${this._asking?.plant.plant_id === plant.plant_id ? this._renderAsk() : nothing}
 
         <details class="m-fold">
           <summary>
@@ -600,9 +618,13 @@ export class PlantsistantSummaryCard extends LitElement {
               ? html`<div class="m-line">
                   <ha-icon icon="mdi:cup-water"></ha-icon>About
                   ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}
-                  each time
+                  now
                 </div>`
               : nothing}
+            ${learningText(this._hass!, plant).map(
+              (line) =>
+                html`<div class="m-line learn"><ha-icon icon="mdi:school-outline"></ha-icon>${line}</div>`,
+            )}
             ${nextText
               ? html`<div class="m-line"><ha-icon icon="mdi:calendar-clock"></ha-icon>Next watering: ${nextText}</div>`
               : nothing}
@@ -1321,6 +1343,11 @@ export class PlantsistantSummaryCard extends LitElement {
       --mdc-icon-size: 18px;
     }
     .m-reading ha-icon,
+    .m-line.learn {
+      align-items: flex-start;
+      font-size: 0.9rem;
+      color: var(--ps-muted);
+    }
     .m-line ha-icon {
       color: var(--ps-muted);
     }
