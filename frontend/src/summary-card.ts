@@ -21,6 +21,7 @@ import {
   METRIC_ICONS,
   MOOD_ORDER,
   capitalise,
+  displayLimits,
   careGuide,
   durationSince,
   entitySignature,
@@ -512,7 +513,11 @@ export class PlantsistantSummaryCard extends LitElement {
 
   protected updated(): void {
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog#plant");
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      // every plant window starts compact: Watering and How to care folded
+      dialog.querySelectorAll("details").forEach((d) => (d.open = false));
+      dialog.showModal();
+    }
   }
 
   private _renderPlantWindow(): TemplateResult | typeof nothing {
@@ -565,68 +570,72 @@ export class PlantsistantSummaryCard extends LitElement {
 
         ${metrics.length
           ? html`<div class="m-section">
-              <h3>Readings</h3>
-              ${metrics.map((key) => {
-                const st = this._state(plant.entities[key]);
-                const value = st ? Number(st.state) : NaN;
-                const unit = st?.attributes.unit_of_measurement ?? "";
-                const lim = plant.limits[key] ?? {};
-                const status = st?.attributes.status ?? "unknown";
-                const range =
-                  lim.min !== undefined || lim.max !== undefined
-                    ? `good: ${fmt(lim.min)}–${fmt(lim.max)}`
-                    : "";
-                return html`<div class="m-reading">
-                  <ha-icon icon=${METRIC_ICONS[key] ?? "mdi:gauge"}></ha-icon>
-                  <span>${METRIC_LABELS[key]}</span>
-                  <span class="m-range">${range}</span>
-                  <strong class="m-${status}">${isNaN(value) ? "–" : withUnit(fmt(value), unit)}</strong>
-                </div>`;
-              })}
+              ${metrics.map((key) => this._renderReading(plant, key))}
             </div>`
           : nothing}
 
-        <div class="m-section">
-          <h3>Watering</h3>
-          ${nextText
-            ? html`<div class="m-line"><ha-icon icon="mdi:calendar-clock"></ha-icon>Next: ${nextText}</div>`
-            : nothing}
-          ${last
-            ? html`<div class="m-line"><ha-icon icon="mdi:account-check-outline"></ha-icon>${capitalise(last)}</div>`
-            : nothing}
-          ${amount && !isNaN(Number(amount.state))
-            ? html`<div class="m-line">
-                <ha-icon icon="mdi:cup-water"></ha-icon>About
-                ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}
-                each time
-              </div>`
-            : nothing}
-          ${mood === "thirsty" && plant.entities.mark_watered
-            ? html`<button
-                class="water big ${watered ? "done" : ""}"
-                ?disabled=${watered}
-                @click=${() => this._markWatered(plant)}
-              >
-                <ha-icon icon=${watered ? "mdi:check" : "mdi:watering-can"}></ha-icon>
-                ${watered ? "Thanks!" : "I watered it"}
-              </button>`
-            : nothing}
-        </div>
+        ${mood === "thirsty" && plant.entities.mark_watered
+          ? html`<button
+              class="water big ${watered ? "done" : ""}"
+              ?disabled=${watered}
+              @click=${() => this._markWatered(plant)}
+            >
+              <ha-icon icon=${watered ? "mdi:check" : "mdi:watering-can"}></ha-icon>
+              ${watered ? "Thanks!" : "I watered it"}
+            </button>`
+          : nothing}
+
+        <details class="m-fold">
+          <summary>
+            <ha-icon icon="mdi:watering-can-outline"></ha-icon>
+            <span class="fold-title">Watering</span>
+            <span class="fold-hint">${nextText ? `next: ${nextText}` : ""}</span>
+            <ha-icon class="fold-chevron" icon="mdi:chevron-down"></ha-icon>
+          </summary>
+          <div class="fold-body">
+            ${last
+              ? html`<div class="m-line"><ha-icon icon="mdi:account-check-outline"></ha-icon>${capitalise(last)}</div>`
+              : nothing}
+            ${amount && !isNaN(Number(amount.state))
+              ? html`<div class="m-line">
+                  <ha-icon icon="mdi:cup-water"></ha-icon>About
+                  ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}
+                  each time
+                </div>`
+              : nothing}
+            ${nextText
+              ? html`<div class="m-line"><ha-icon icon="mdi:calendar-clock"></ha-icon>Next watering: ${nextText}</div>`
+              : nothing}
+          </div>
+        </details>
 
         ${guide.length
-          ? html`<div class="m-section">
-              <h3>How to care for ${type?.name ?? plant.name}</h3>
-              <ul class="m-guide">
-                ${guide.map(
-                  (line) => html`<li><ha-icon icon=${line.icon}></ha-icon><span>${line.text}</span></li>`,
-                )}
-              </ul>
-              ${type?.reference
-                ? html`<a class="m-source" href=${type.reference.url} target="_blank" rel="noopener noreferrer">
-                    Source: ${type.reference.title}
-                  </a>`
-                : nothing}
-            </div>`
+          ? html`<details class="m-fold">
+              <summary>
+                <ha-icon icon="mdi:sprout-outline"></ha-icon>
+                <span class="fold-title">How to care for ${type?.name ?? plant.name}</span>
+                <span class="fold-hint"></span>
+                <ha-icon class="fold-chevron" icon="mdi:chevron-down"></ha-icon>
+              </summary>
+              <div class="fold-body">
+                <ul class="m-guide">
+                  ${guide.map(
+                    (line) =>
+                      html`<li><ha-icon icon=${line.icon}></ha-icon><span>${line.text}</span></li>`,
+                  )}
+                </ul>
+                ${type?.reference
+                  ? html`<a
+                      class="m-source"
+                      href=${type.reference.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Source: ${type.reference.title}
+                    </a>`
+                  : nothing}
+              </div>
+            </details>`
           : nothing}
 
         <div class="m-actions">
@@ -637,6 +646,38 @@ export class PlantsistantSummaryCard extends LitElement {
         </div>
       </div>
     </dialog>`;
+  }
+
+  /** A reading as a bar: the healthy range shaded, a dot for the current value. */
+  private _renderReading(plant: Plant, key: string): TemplateResult {
+    const st = this._state(plant.entities[key]);
+    const value = st ? Number(st.state) : NaN;
+    const known = !isNaN(value);
+    const unit: string = st?.attributes.unit_of_measurement ?? "";
+    const lim = displayLimits(plant.limits[key] ?? {}, key, unit);
+    const status: string = st?.attributes.status ?? "unknown";
+    const top =
+      unit === "%" ? 100 : Math.max(lim.max ?? 0, (lim.min ?? 0) * 2, known ? value * 1.2 : 0, 1);
+    const pct = (v: number) => Math.min(100, Math.max(0, (v / top) * 100));
+    const from = pct(lim.min ?? 0);
+    const to = pct(lim.max ?? top);
+    const range =
+      lim.min !== undefined || lim.max !== undefined
+        ? `Good range: ${withUnit(`${fmt(lim.min)}–${fmt(lim.max)}`, unit)}`
+        : "";
+    return html`<button
+      class="m-reading"
+      title=${range}
+      @click=${() => this._moreInfo(plant.entities[key])}
+    >
+      <ha-icon icon=${METRIC_ICONS[key] ?? "mdi:gauge"}></ha-icon>
+      <span class="m-label">${METRIC_LABELS[key]}</span>
+      <span class="m-bar" aria-hidden="true">
+        <span class="m-band" style="left:${from}%;width:${Math.max(to - from, 0)}%"></span>
+        ${known ? html`<span class="m-dot m-${status}" style="left:${pct(value)}%"></span>` : nothing}
+      </span>
+      <strong class="m-${status}">${known ? withUnit(fmt(value), unit) : "–"}</strong>
+    </button>`;
   }
 
   private _moreInfo(entityId: string | undefined): void {
@@ -1194,18 +1235,90 @@ export class PlantsistantSummaryCard extends LitElement {
     .m-section {
       margin-top: 16px;
     }
-    .m-reading,
+    .m-reading {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 20px auto minmax(60px, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 0.9rem;
+      --mdc-icon-size: 18px;
+    }
+    .m-label {
+      color: var(--ps-muted);
+    }
+    .m-bar {
+      position: relative;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--divider-color, rgba(0, 0, 0, 0.12));
+    }
+    .m-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--ps-ok) 50%, transparent);
+    }
+    .m-dot {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border-radius: 50%;
+      background: var(--primary-text-color);
+      border: 2px solid var(--card-background-color);
+    }
+    .m-dot.m-low,
+    .m-dot.m-high {
+      background: var(--ps-attention);
+    }
+    .m-fold {
+      margin-top: 10px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--ps-muted) 8%, transparent);
+    }
+    .m-fold summary {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 20px auto 1fr 20px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      --mdc-icon-size: 18px;
+    }
+    .m-fold summary::-webkit-details-marker {
+      display: none;
+    }
+    .fold-hint {
+      color: var(--ps-muted);
+      font-weight: 400;
+      font-size: 0.85rem;
+      text-align: right;
+    }
+    .fold-chevron {
+      color: var(--ps-muted);
+      transition: transform 0.2s;
+    }
+    .m-fold[open] .fold-chevron {
+      transform: rotate(180deg);
+    }
+    .fold-body {
+      padding: 0 12px 12px;
+    }
     .m-line {
       display: grid;
-      grid-template-columns: 20px 1fr auto auto;
+      grid-template-columns: 20px 1fr;
       align-items: center;
       gap: 8px;
       padding: 5px 0;
       font-size: 0.9rem;
       --mdc-icon-size: 18px;
-    }
-    .m-line {
-      grid-template-columns: 20px 1fr;
     }
     .m-reading ha-icon,
     .m-line ha-icon {
