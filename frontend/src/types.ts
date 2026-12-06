@@ -56,6 +56,7 @@ export interface Plant {
   pot: { size?: string; volume_ml?: number };
   entities: Record<string, string>;
   plant_type?: { key: string; name: string; version: number; update_available: boolean } | null;
+  batteries?: string[];
 }
 
 export interface Preset {
@@ -64,6 +65,8 @@ export interface Preset {
   label?: string;
   aliases?: string[];
   icon?: string | null;
+  care?: { light: string; temperature: string; humidity: string; water: string; mix?: string } | null;
+  reference?: { title: string; url: string } | null;
   source: string;
   limits: Record<string, Limits>;
   routines: { trigger: string; every_days: number }[];

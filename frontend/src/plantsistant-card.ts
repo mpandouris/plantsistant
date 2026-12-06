@@ -7,9 +7,25 @@
 
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 
-import { MOODS } from "./moods";
+
+import {
+  displayLimits,
+  displayUnit,
+  entitySignature,
+  fmt,
+  fromCanonical,
+  loadPlants,
+  METRIC_ICONS,
+  moodSvg,
+  plantMood,
+  relative,
+  toCanonical,
+  withUnit,
+  careGuide,
+  loadPresets,
+} from "./shared";
+import "./summary-card";
 
 import {
   ERRORS,
@@ -74,6 +90,8 @@ export class PlantsistantCard extends LitElement {
   @state() private _error?: string;
   @state() private _wizard?: Wizard;
   @state() private _watered = new Set<string>();
+  @state() private _info = new Set<string>();
+  @state() private _presets: Preset[] = [];
 
   private _hass?: HomeAssistant;
   private _entitySignature = "";
@@ -119,11 +137,7 @@ export class PlantsistantCard extends LitElement {
     this._hass = hass;
     // Refetch the plant list when Plantsistant's entities change (plant added,
     // edited or removed); live values come straight from hass.states.
-    const signature = Object.values(hass.entities ?? {})
-      .filter((e) => e.platform === "plantsistant")
-      .map((e) => e.entity_id)
-      .sort()
-      .join(",");
+    const signature = entitySignature(hass);
     if (signature !== this._entitySignature) {
       this._entitySignature = signature;
       void this._load();
@@ -139,7 +153,8 @@ export class PlantsistantCard extends LitElement {
     if (!this._hass || this._loading) return;
     this._loading = true;
     try {
-      this._plants = await this._hass.callWS<Plant[]>({ type: "plantsistant/plants/list" });
+      this._plants = await loadPlants(this._hass);
+      if (!this._presets.length) this._presets = await loadPresets(this._hass);
       this._error = undefined;
     } catch (err: any) {
       this._error = ERRORS[err?.code] ?? err?.message ?? String(err);
@@ -237,41 +252,9 @@ export class PlantsistantCard extends LitElement {
   }
 
   /** Which mood to show, and what the plant says. */
+  /** Which mood to show, and what the plant says. */
   private _mood(plant: Plant): { mood: string; say: string } {
-    const hass = this._hass!;
-    const ents = plant.entities;
-    const statusState = ents.status ? hass.states[ents.status] : undefined;
-    const status = statusState?.state ?? "unavailable";
-    const problems: { metric: string; status: string }[] =
-      statusState?.attributes.problems ?? [];
-    const has = (metric: string, st: string) =>
-      problems.some((p) => p.metric === metric && p.status === st);
-    const pick = (lines: string[]) => lines[hash(plant.plant_id) % lines.length];
-
-    switch (status) {
-      case "ok":
-        return {
-          mood: "happy",
-          say: pick(["Feeling great!", "Living my best life.", "All good here!", "Thriving!"]),
-        };
-      case "needs_water":
-        return { mood: "thirsty", say: `Thirsty! ${capitalise(this._amountText(plant))}, please.` };
-      case "attention":
-      case "needs_care":
-        if (has("soil_moisture", "high")) return { mood: "too_wet", say: "Glug… too much water!" };
-        if (has("air_temperature", "low") || has("soil_temperature", "low")) {
-          return { mood: "too_cold", say: "Brrr, it's cold in here." };
-        }
-        if (has("illuminance", "high")) return { mood: "too_hot", say: "Too much sun!" };
-        if (has("air_humidity", "low")) return { mood: "too_hot", say: "The air is so dry…" };
-        return { mood: "too_hot", say: "Phew, it's hot in here." };
-      case "sensor_issue":
-        return { mood: "sensor_issue", say: "I can't feel my sensor." };
-      case "no_sensors":
-        return { mood: "no_sensors", say: "Napping. I'll tell you when I'm thirsty." };
-      default:
-        return { mood: "no_sensors", say: "Waking up…" };
-    }
+    return plantMood(this._hass!, plant);
   }
 
   private _renderPlant(plant: Plant): TemplateResult {
@@ -301,6 +284,17 @@ export class PlantsistantCard extends LitElement {
             >
               ${plant.name}
             </button>
+            ${this._careFor(plant).length
+              ? html`<button
+                  class="icon ${this._info.has(plant.plant_id) ? "active" : ""}"
+                  title="How to care for ${plant.name}"
+                  aria-label="How to care for ${plant.name}"
+                  aria-expanded=${this._info.has(plant.plant_id)}
+                  @click=${() => this._toggleInfo(plant.plant_id)}
+                >
+                  <ha-icon icon="mdi:information-outline"></ha-icon>
+                </button>`
+              : nothing}
             ${this._config.show_add !== false
               ? html`<button
                   class="icon ${update ? "has-update" : ""}"
@@ -314,6 +308,7 @@ export class PlantsistantCard extends LitElement {
           </div>
           <div class="say">${say}</div>
         </div>
+        ${this._info.has(plant.plant_id) ? this._renderInfo(plant) : nothing}
         ${metrics.length
           ? html`<div class="metrics">
               ${metrics.map((key) => this._renderMetric(plant, key))}
@@ -373,14 +368,6 @@ export class PlantsistantCard extends LitElement {
     `;
   }
 
-  private _amountText(plant: Plant): string {
-    const amount = plant.entities.water_amount
-      ? this._hass!.states[plant.entities.water_amount]
-      : undefined;
-    return amount && !isNaN(Number(amount.state))
-      ? `about ${withUnit(fmt(Number(amount.state)), amount.attributes.unit_of_measurement ?? "")}`
-      : "until it drains";
-  }
 
   private _wateringText(plant: Plant, status: string): string {
     const hass = this._hass!;
@@ -396,6 +383,41 @@ export class PlantsistantCard extends LitElement {
       return `Next watering ${relative(next, hass.language)}`;
     }
     return lastText || (plant.sources.soil_moisture?.length ? "The sensor decides when" : "");
+  }
+
+  // --- info bubble: how to care for this plant --------------------------------------
+
+  private _typeOf(plant: Plant): Preset | undefined {
+    const key = plant.preset_ref?.key;
+    return key ? this._presets.find((p) => p.key === key) : undefined;
+  }
+
+  private _careFor(plant: Plant) {
+    return careGuide(this._typeOf(plant), this._hass?.config?.unit_system?.temperature ?? "°C");
+  }
+
+  private _toggleInfo(plantId: string): void {
+    const next = new Set(this._info);
+    if (next.has(plantId)) next.delete(plantId);
+    else next.add(plantId);
+    this._info = next;
+  }
+
+  private _renderInfo(plant: Plant): TemplateResult {
+    const type = this._typeOf(plant);
+    return html`<div class="info" role="note">
+      <div class="info-title">How to care for ${type?.name ?? plant.name}</div>
+      <ul>
+        ${this._careFor(plant).map(
+          (line) => html`<li><ha-icon icon=${line.icon}></ha-icon><span>${line.text}</span></li>`,
+        )}
+      </ul>
+      ${type?.reference
+        ? html`<a class="source" href=${type.reference.url} target="_blank" rel="noopener noreferrer">
+            Source: ${type.reference.title}
+          </a>`
+        : nothing}
+    </div>`;
   }
 
   private async _markWatered(plant: Plant): Promise<void> {
@@ -1124,12 +1146,13 @@ export class PlantsistantCard extends LitElement {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 12px;
+      align-items: start;
     }
     .plant {
       --ps-mood: var(--ps-ok);
       display: grid;
       grid-template-columns: 76px 1fr;
-      grid-template-areas: "face body" "metrics metrics" "footer footer";
+      grid-template-areas: "face body" "info info" "metrics metrics" "footer footer";
       column-gap: 12px;
       row-gap: 10px;
       padding: 12px;
@@ -1325,6 +1348,59 @@ export class PlantsistantCard extends LitElement {
     button.water.done {
       background: var(--ps-ok);
       cursor: default;
+    }
+    button.icon.active {
+      color: var(--primary-color);
+    }
+    .info {
+      grid-area: info;
+      position: relative;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--primary-color) 9%, var(--card-background-color, #fff));
+      border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+      font-size: 0.85rem;
+    }
+    .info::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      right: 46px;
+      width: 12px;
+      height: 12px;
+      background: inherit;
+      border-left: inherit;
+      border-top: inherit;
+      transform: rotate(45deg);
+    }
+    .info-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .info ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .info li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 8px;
+      align-items: start;
+      --mdc-icon-size: 16px;
+    }
+    .info li ha-icon {
+      color: var(--primary-color);
+      margin-top: 1px;
+    }
+    .info .source {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ps-muted);
     }
     button.icon.has-update {
       position: relative;
@@ -1528,85 +1604,6 @@ export class PlantsistantCard extends LitElement {
 }
 
 // --- helpers -----------------------------------------------------------------------
-
-function fmt(v: number | undefined): string {
-  if (v === undefined || isNaN(v)) return "";
-  const digits = Math.abs(v) >= 100 ? 0 : 1;
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(v);
-}
-
-/** "58%", "19.5 °C", "14,200 lx". */
-function withUnit(text: string, unit: string): string {
-  if (!unit) return text;
-  return unit === "%" ? `${text}%` : `${text} ${unit}`;
-}
-
-/** Limits are stored in canonical units (°C); show them in the entity's unit. */
-function displayLimits(limits: Limits, key: string, unit: string): Limits {
-  if (!key.includes("temperature") || unit !== "°F") return limits;
-  const f = (c?: number) => (c === undefined ? undefined : (c * 9) / 5 + 32);
-  return { min: f(limits.min), max: f(limits.max) };
-}
-
-/** Draw a mood (pixel art generated by assets/make_moods.py, so safe to inline). */
-function moodSvg(mood: string, size = ""): TemplateResult {
-  return html`<svg
-    class=${size}
-    viewBox="0 0 32 32"
-    shape-rendering="crispEdges"
-    aria-hidden="true"
-  >
-    ${unsafeSVG(MOODS[mood] ?? MOODS.happy)}
-  </svg>`;
-}
-
-const METRIC_ICONS: Record<string, string> = {
-  soil_moisture: "mdi:water-percent",
-  soil_temperature: "mdi:thermometer",
-  soil_conductivity: "mdi:flash",
-  soil_ph: "mdi:ph",
-  illuminance: "mdi:white-balance-sunny",
-  air_temperature: "mdi:home-thermometer",
-  air_humidity: "mdi:water",
-  co2: "mdi:molecule-co2",
-};
-
-/** Small stable number from a string (so a plant keeps the same greeting). */
-function hash(text: string): number {
-  let h = 0;
-  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
-
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** Limits are stored in °C; show and enter temperatures in the user's unit. */
-function fromCanonical(key: string, value: number, tempUnit: string): number {
-  const v = key.includes("temperature") && tempUnit === "°F" ? (value * 9) / 5 + 32 : value;
-  return Math.round(v * 10) / 10;
-}
-
-function toCanonical(key: string, value: number, tempUnit: string): number {
-  const v = key.includes("temperature") && tempUnit === "°F" ? ((value - 32) * 5) / 9 : value;
-  return Math.round(v * 100) / 100;
-}
-
-function displayUnit(key: string, unit: string | null, tempUnit: string): string {
-  if (key.includes("temperature")) return tempUnit;
-  return unit ?? "";
-}
-
-function relative(iso: string, language: string): string {
-  const diff = new Date(iso).getTime() - Date.now();
-  const rtf = new Intl.RelativeTimeFormat(language || "en", { numeric: "auto" });
-  const minutes = Math.round(diff / 60000);
-  if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 36) return rtf.format(hours, "hour");
-  return rtf.format(Math.round(hours / 24), "day");
-}
 
 /** ha-form is loaded lazily by HA; make sure it exists before the wizard opens. */
 async function ensureHaForm(): Promise<void> {

@@ -126,6 +126,7 @@ def ws_list_plants(
             plant.subentry_id, plant.title, plant.data, entities.get(plant.subentry_id)
         )
         item["plant_type"] = _type_status(hass, plant.data)
+        item["batteries"] = _batteries(hass, plant.data)
         result.append(item)
     connection.send_result(msg["id"], result)
 
@@ -436,3 +437,24 @@ def ws_delete_plant(
         return
     hass.config_entries.async_remove_subentry(entry, msg["plant_id"])
     connection.send_result(msg["id"])
+
+
+@callback
+def _batteries(hass: HomeAssistant, data: Any) -> list[str]:
+    """Battery entities of the devices this plant's sensors are on (low battery warnings)."""
+    ent_reg = er.async_get(hass)
+    batteries: list[str] = []
+    for items in (data.get(CONF_SOURCES) or {}).values():
+        for item in items:
+            entry = ent_reg.async_get(item["entity_id"])
+            if entry is None or entry.device_id is None:
+                continue
+            for other in er.async_entries_for_device(ent_reg, entry.device_id):
+                device_class = other.device_class or other.original_device_class
+                if (
+                    other.domain == "sensor"
+                    and device_class == "battery"
+                    and other.entity_id not in batteries
+                ):
+                    batteries.append(other.entity_id)
+    return batteries

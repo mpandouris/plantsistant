@@ -168,6 +168,11 @@ class PlantRuntime:
         return bool(self._care.get("water_due"))
 
     @property
+    def due_since(self) -> datetime | None:
+        """When watering became due (None when not due)."""
+        return parse_dt(self._care.get("due_since")) if self.water_due else None
+
+    @property
     def due_reason(self) -> str | None:
         """Why watering is due: `sensor` or `interval`."""
         return self._care.get("due_reason") if self.water_due else None
@@ -177,6 +182,10 @@ class PlantRuntime:
     @callback
     def async_start(self) -> None:
         """Start following the sources."""
+        if self.water_due and not self._care.get("due_since"):
+            # due from before this version (no start time stored): count from now
+            self._care["due_since"] = dt_util.utcnow().isoformat()
+            self._store.async_schedule_save()
         entity_ids = sorted({s["entity_id"] for items in self.sources.values() for s in items})
         if entity_ids:
             self._unsubs.append(
@@ -221,6 +230,8 @@ class PlantRuntime:
     def _record_watering(
         self, source: str, user_id: str | None = None, by: str | None = None
     ) -> None:
+        if by is None and user_id:
+            by = _person_name(self.hass, user_id)
         now = dt_util.utcnow()
         self._care["last_watered"] = now.isoformat()
         self._care["last_watered_source"] = source
@@ -395,6 +406,7 @@ class PlantRuntime:
         if due and not self.water_due:
             self._care["water_due"] = True
             self._care["due_reason"] = reason
+            self._care["due_since"] = now.isoformat()
             self._store.async_schedule_save()
             self._fire(
                 EVENT_CARE_DUE,
@@ -403,6 +415,7 @@ class PlantRuntime:
         elif not due and self.water_due:
             self._care["water_due"] = False
             self._care["due_reason"] = None
+            self._care["due_since"] = None
             self._store.async_schedule_save()
             self._fire(
                 EVENT_CARE_CLEARED,
@@ -461,3 +474,11 @@ def _aggregate(values: list[float], mode: str) -> float:
     if mode == "first":
         return values[0]
     return round(fmean(values), 2)
+
+
+def _person_name(hass: HomeAssistant, user_id: str) -> str | None:
+    """Return the name of the person (person.*) linked to an HA user, if any."""
+    for state in hass.states.async_all("person"):
+        if state.attributes.get("user_id") == user_id:
+            return state.name
+    return None
