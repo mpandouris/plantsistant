@@ -1,4 +1,4 @@
-"""Services: plantsistant.mark_watered."""
+"""Services: plantsistant.mark_watered, plantsistant.backup."""
 
 from __future__ import annotations
 
@@ -7,14 +7,20 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 
+from .backup import REASON_MANUAL, BackupManager
 from .compat import vol
-from .const import DOMAIN, SERVICE_MARK_WATERED
+from .const import DATA_BACKUPS, DOMAIN, SERVICE_BACKUP, SERVICE_MARK_WATERED
 from .runtime import PlantRuntime
 
 ATTR_DEVICE_ID = "device_id"
 
+ATTR_AMOUNT_ML = "amount_ml"
+
 MARK_WATERED_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_DEVICE_ID): vol.All(cv.ensure_list, [cv.string])}
+    {
+        vol.Required(ATTR_DEVICE_ID): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional(ATTR_AMOUNT_ML): vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)),
+    }
 )
 
 
@@ -43,8 +49,18 @@ def async_register_services(hass: HomeAssistant) -> None:
     def mark_watered(call: ServiceCall) -> None:
         runtimes = [_runtime_for_device(d) for d in call.data[ATTR_DEVICE_ID]]
         for runtime in runtimes:
-            runtime.async_mark_watered(source="user", user_id=call.context.user_id)
+            runtime.async_mark_watered(
+                source="user",
+                user_id=call.context.user_id,
+                amount_ml=call.data.get(ATTR_AMOUNT_ML),
+            )
 
     hass.services.async_register(
         DOMAIN, SERVICE_MARK_WATERED, mark_watered, schema=MARK_WATERED_SCHEMA
     )
+
+    async def backup(call: ServiceCall) -> None:
+        backups: BackupManager = hass.data[DOMAIN][DATA_BACKUPS]
+        await backups.async_create(REASON_MANUAL)
+
+    hass.services.async_register(DOMAIN, SERVICE_BACKUP, backup)

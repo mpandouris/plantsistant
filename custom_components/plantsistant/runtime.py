@@ -29,6 +29,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.util import dt as dt_util
 
 from .care import (
+    LEARN_MAX_SAMPLES,
     METRIC_HIGH,
     METRIC_LOW,
     METRIC_OFFLINE,
@@ -36,10 +37,14 @@ from .care import (
     METRIC_UNKNOWN,
     CareStore,
     evaluate_limits,
+    moisture_target,
     parse_dt,
+    points_per_100ml,
+    suggested_amount_ml,
     water_amount_ml,
 )
 from .const import (
+    AMOUNT_EDIT_WINDOW,
     CONF_AGGREGATION,
     CONF_AREA_ID,
     CONF_LIMITS,
@@ -53,6 +58,7 @@ from .const import (
     EVENT_SENSOR_ISSUE,
     EVENT_STATUS_CHANGED,
     EVENT_WATERED,
+    LEARN_WINDOW,
     OFFLINE_GRACE,
     STATUS_ATTENTION,
     STATUS_NEEDS_WATER,
@@ -148,9 +154,44 @@ class PlantRuntime:
         return dict(routines[0])
 
     @property
-    def water_amount(self) -> float | None:
-        """Estimated millilitres per watering (None = until it drains)."""
+    def estimated_amount(self) -> float | None:
+        """Millilitres per watering from the pot size (None = until it drains)."""
         return water_amount_ml(self.routine, self.data.get(CONF_POT))
+
+    @property
+    def water_amount(self) -> float | None:
+        """Millilitres to give now.
+
+        The household's own amount when they set one; otherwise learned from past
+        waterings (enough to bring the soil to the middle of its range), falling back
+        to the estimate from the pot size.
+        """
+        estimate = self.estimated_amount
+        if (self.routine.get("amount") or {}).get("mode") == "fixed":
+            return estimate
+        learning = self.learning
+        moisture = self.readings.get("soil_moisture")
+        return suggested_amount_ml(
+            estimate,
+            moisture.value if moisture else None,
+            learning["target_moisture"],
+            learning["points_per_100ml"],
+        )
+
+    @property
+    def waterings(self) -> list[dict[str, Any]]:
+        """Recent waterings, oldest first: {at, amount_ml, assumed, source, before, after}."""
+        return list(self._care.get("waterings") or [])
+
+    @property
+    def learning(self) -> dict[str, Any]:
+        """What was learned from past waterings."""
+        rate, samples = points_per_100ml(self.waterings)
+        return {
+            "points_per_100ml": round(rate, 2) if rate is not None else None,
+            "samples": samples,
+            "target_moisture": moisture_target(self.limits),
+        }
 
     @property
     def last_watered(self) -> datetime | None:
@@ -217,33 +258,102 @@ class PlantRuntime:
 
     @callback
     def async_mark_watered(
-        self, source: str = "user", user_id: str | None = None, by: str | None = None
+        self,
+        source: str = "user",
+        user_id: str | None = None,
+        by: str | None = None,
+        amount_ml: float | None = None,
     ) -> None:
         """Record a watering (button, service or to-do tick) and re-evaluate.
 
         `user_id` is the HA user when known; `by` a display name (e.g. from a to-do list
-        that only reports names).
+        that only reports names). Without `amount_ml` the suggested amount is assumed
+        (and can be corrected with `async_set_last_amount`).
         """
-        self._record_watering(source, user_id, by)
+        moisture = self.readings.get("soil_moisture")
+        self._record_watering(
+            source, user_id, by, amount_ml=amount_ml, before=moisture.value if moisture else None
+        )
         self._evaluate(source_changed=False)
 
+    @callback
+    def async_set_last_amount(self, amount_ml: float) -> bool:
+        """Say how much water the last watering was ("How much did you give?").
+
+        Only for a watering in the last day. Returns whether it was recorded.
+        """
+        waterings = self.waterings
+        if not waterings:
+            return False
+        last = waterings[-1]
+        at = parse_dt(last.get("at"))
+        if at is None or dt_util.utcnow() - at > AMOUNT_EDIT_WINDOW:
+            return False
+        last["amount_ml"] = float(amount_ml)
+        last["assumed"] = False
+        self._care["waterings"] = waterings
+        self._store.async_schedule_save()
+        for update in list(self._listeners):
+            update()
+        return True
+
     def _record_watering(
-        self, source: str, user_id: str | None = None, by: str | None = None
+        self,
+        source: str,
+        user_id: str | None = None,
+        by: str | None = None,
+        *,
+        amount_ml: float | None = None,
+        before: float | None = None,
     ) -> None:
         if by is None and user_id:
             by = _person_name(self.hass, user_id)
         now = dt_util.utcnow()
+        assumed = amount_ml is None and source != "sensor"
+        if assumed:
+            amount_ml = self.water_amount
         self._care["last_watered"] = now.isoformat()
         self._care["last_watered_source"] = source
         self._care["last_watered_by"] = user_id
         self._care["last_watered_by_name"] = by
+        waterings = self.waterings
+        waterings.append(
+            {
+                "at": now.isoformat(),
+                "amount_ml": amount_ml,
+                "assumed": assumed,
+                "source": source,
+                "before": before,
+                "after": None,
+            }
+        )
+        self._care["waterings"] = waterings[-LEARN_MAX_SAMPLES:]
         self._store.async_schedule_save()
         self._moisture_window.clear()
         self._fire(
             EVENT_WATERED,
-            {"source": source, "user_id": user_id, "by": by, "amount_ml": self.water_amount},
+            {
+                "source": source,
+                "user_id": user_id,
+                "by": by,
+                # a watering only the sensor saw: report the amount that was suggested
+                "amount_ml": amount_ml if amount_ml is not None else self.water_amount,
+            },
         )
         self._clear_reason = "watered"
+
+    def _follow_watering(self, now: datetime, value: float) -> None:
+        """Keep the highest moisture in the hours after the last watering (for learning)."""
+        waterings = self._care.get("waterings") or []
+        if not waterings:
+            return
+        last = waterings[-1]
+        at = parse_dt(last.get("at"))
+        if at is None or now - at > LEARN_WINDOW:
+            return
+        if last.get("after") is None or value > last["after"]:
+            last["after"] = value
+            self._store.async_schedule_save()
 
     # --- evaluation -------------------------------------------------------------------
 
@@ -315,6 +425,7 @@ class PlantRuntime:
                     else:
                         checks.append(reading.candidate_since + DEBOUNCE)
                 if metric_key == "soil_moisture":
+                    self._follow_watering(now, reading.value)
                     if source_changed:
                         self._detect_watering(now, reading.value)
                     elif not self._moisture_window:
@@ -368,10 +479,17 @@ class PlantRuntime:
         lowest = min((v for _, v in window), default=value)
         window.append((now, value))
         if value - lowest >= WATER_RISE:
+            last = self.last_watered
+            if last is not None and now - last <= LEARN_WINDOW:
+                # the rise of a watering someone already recorded: keep who and how much
+                window.clear()
+                window.append((now, value))
+                return
             _LOGGER.debug(
                 "%s: moisture rose %.1f -> %.1f, counting as watered", self.name, lowest, value
             )
-            self._record_watering("sensor")
+            self._record_watering("sensor", before=lowest)
+            self._follow_watering(now, value)
             window.append((now, value))
 
     def _update_water_due(self, now: datetime, checks: list[datetime]) -> None:

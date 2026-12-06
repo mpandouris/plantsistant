@@ -151,7 +151,7 @@ class NextWateringSensor(_PlantEntity):
 
 
 class WaterAmountSensor(_PlantEntity):
-    """Estimated water per watering, from the pot size and the routine."""
+    """Water to give now: learned from past waterings, else estimated from the pot."""
 
     _attr_translation_key = "water_amount"
     _attr_device_class = SensorDeviceClass.VOLUME
@@ -165,3 +165,13 @@ class WaterAmountSensor(_PlantEntity):
     @callback
     def _update_from_runtime(self) -> None:
         self._attr_native_value = self._runtime.water_amount
+        learning = self._runtime.learning
+        waterings = self._runtime.waterings
+        last = waterings[-1] if waterings else None
+        self._attr_extra_state_attributes = {
+            "estimate_ml": self._runtime.estimated_amount,
+            "learned_from": learning["samples"],
+            "points_per_100ml": learning["points_per_100ml"],
+            "target_moisture": learning["target_moisture"],
+            "last_watering": dict(last) if last else None,
+        }

@@ -6,3 +6,13 @@ mark_watered:
         device:
           integration: plantsistant
           multiple: true
+    amount_ml:
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 20000
+          step: 10
+          unit_of_measurement: ml
+          mode: box
+backup:

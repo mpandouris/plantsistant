@@ -15,6 +15,7 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .backup import ACTIONS, REASON_MANUAL, BackupError, BackupManager
 from .compat import vol
 from .const import (
     CONF_AGGREGATION,
@@ -24,6 +25,7 @@ from .const import (
     CONF_PRESET_REF,
     CONF_ROUTINES,
     CONF_SOURCES,
+    DATA_BACKUPS,
     DATA_PRESETS,
     DOMAIN,
     POT_SIZES,
@@ -54,6 +56,16 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_update_plant)
     websocket_api.async_register_command(hass, ws_delete_plant)
     websocket_api.async_register_command(hass, ws_reload_plant_type)
+    for command in (
+        ws_list_backups,
+        ws_create_backup,
+        ws_get_backup,
+        ws_import_backup,
+        ws_review_backup,
+        ws_restore_backup,
+        ws_watered_amount,
+    ):
+        websocket_api.async_register_command(hass, command)
 
 
 @callback
@@ -458,3 +470,121 @@ def _batteries(hass: HomeAssistant, data: Any) -> list[str]:
                 ):
                     batteries.append(other.entity_id)
     return batteries
+
+
+# --- backups (SPEC §12) -----------------------------------------------------------
+
+
+def _backups(hass: HomeAssistant) -> BackupManager:
+    backups: BackupManager = hass.data[DOMAIN][DATA_BACKUPS]
+    return backups
+
+
+@websocket_api.websocket_command({vol.Required("type"): "plantsistant/backups/list"})
+@callback
+def ws_list_backups(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """List backups, newest first."""
+    connection.send_result(msg["id"], _backups(hass).summaries())
+
+
+@websocket_api.websocket_command({vol.Required("type"): "plantsistant/backups/create"})
+@websocket_api.async_response
+async def ws_create_backup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Back up all plants now ("Back up now")."""
+    connection.send_result(msg["id"], await _backups(hass).async_create(REASON_MANUAL))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "plantsistant/backups/get", vol.Required("backup_id"): str}
+)
+@callback
+def ws_get_backup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return a whole backup (the card saves it as a file)."""
+    try:
+        connection.send_result(msg["id"], _backups(hass).get(msg["backup_id"]))
+    except BackupError as err:
+        connection.send_error(msg["id"], err.key, str(err))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "plantsistant/backups/import", vol.Required("backup"): dict}
+)
+@websocket_api.async_response
+async def ws_import_backup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep an uploaded backup file, so it can be reviewed and restored."""
+    try:
+        connection.send_result(msg["id"], await _backups(hass).async_import(msg["backup"]))
+    except BackupError as err:
+        connection.send_error(msg["id"], err.key, str(err))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "plantsistant/backups/review", vol.Required("backup_id"): str}
+)
+@callback
+def ws_review_backup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return what restoring a backup would do, plant by plant (changes nothing)."""
+    try:
+        connection.send_result(msg["id"], _backups(hass).review(msg["backup_id"]))
+    except BackupError as err:
+        connection.send_error(msg["id"], err.key, str(err))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "plantsistant/backups/restore",
+        vol.Required("backup_id"): str,
+        vol.Optional("decisions", default={}): {
+            str: {
+                vol.Required("action"): vol.In(list(ACTIONS)),
+                vol.Optional("area_id"): vol.Any(str, None),
+            }
+        },
+    }
+)
+@websocket_api.async_response
+async def ws_restore_backup(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Restore the plants of a backup as decided in the review."""
+    try:
+        result = await _backups(hass).async_restore(msg["backup_id"], msg["decisions"])
+    except BackupError as err:
+        connection.send_error(msg["id"], err.key, str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "plantsistant/plant/watered_amount",
+        vol.Required("plant_id"): str,
+        vol.Required("amount_ml"): vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)),
+    }
+)
+@callback
+def ws_watered_amount(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Say how much water the plant's last watering was (it learns from it)."""
+    if (entry := _get_hub(hass)) is None:
+        connection.send_error(msg["id"], "not_set_up", "Plantsistant is not set up")
+        return
+    runtimes: dict[str, Any] = entry.runtime_data
+    if (runtime := runtimes.get(msg["plant_id"])) is None:
+        connection.send_error(msg["id"], "plant_not_found", f"No plant {msg['plant_id']}")
+        return
+    if not runtime.async_set_last_amount(msg["amount_ml"]):
+        connection.send_error(msg["id"], "no_recent_watering", "No watering in the last day")
+        return
+    connection.send_result(msg["id"])

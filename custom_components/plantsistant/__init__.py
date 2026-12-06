@@ -15,7 +15,9 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
+from .backup import BackupManager
 from .card import async_register_card
 from .care import CareStore
 from .compat import async_get_device_by_identifier
@@ -27,6 +29,7 @@ from .const import (
     CONF_PRESET_REF,
     CONF_ROUTINES,
     CONF_SOURCES,
+    DATA_BACKUPS,
     DATA_CARE_STORE,
     DATA_PRESETS,
     DEFAULT_POT_SIZE,
@@ -50,7 +53,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await library.async_load()
     care_store = CareStore(hass)
     await care_store.async_load()
-    hass.data.setdefault(DOMAIN, {}).update({DATA_PRESETS: library, DATA_CARE_STORE: care_store})
+    version = str((await async_get_integration(hass, DOMAIN)).version or "0.0.0")
+    backups = BackupManager(hass, library, care_store, version)
+    await backups.async_load()
+    hass.data.setdefault(DOMAIN, {}).update(
+        {DATA_PRESETS: library, DATA_CARE_STORE: care_store, DATA_BACKUPS: backups}
+    )
+    # A new version may migrate the plants: keep a copy of them as they were first.
+    await backups.async_backup_on_update()
     async_register_websocket_commands(hass)
     async_register_services(hass)
     await async_register_card(hass)
@@ -60,6 +70,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up the hub: one device and one runtime per plant."""
     _async_sync_plant_devices(hass, entry)
+    backups: BackupManager = hass.data[DOMAIN][DATA_BACKUPS]
+    backups.async_start()
+    entry.async_on_unload(backups.async_stop)
     care_store: CareStore = hass.data[DOMAIN][DATA_CARE_STORE]
     runtimes: dict[str, PlantRuntime] = {}
     for subentry in entry.subentries.values():

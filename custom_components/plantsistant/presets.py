@@ -343,6 +343,13 @@ class PresetLibrary:
         await self._async_write()
         return preset
 
+    async def async_restore_household(self, raw: dict[str, Any]) -> Preset:
+        """Bring back a household preset from a backup, under its old id and version."""
+        preset = Preset.from_dict(SOURCE_HOUSEHOLD, raw)
+        self._household[preset.key] = preset
+        await self._async_write()
+        return preset
+
     async def async_delete_household(self, key: str) -> None:
         """Delete a household preset. Plants created from it keep their copy."""
         if self._household.pop(key, None) is None:
