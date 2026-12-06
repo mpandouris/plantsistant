@@ -46,7 +46,7 @@ Third Reality sensors, the manual checklist done, and a tagged release.
    per plant, and `translations/en.json`. `after_dependencies` (Better ToDo, mobile_app, OpenPlantbook) are
    added together with their adapters. ✅
 3. Tooling: `ruff` (lint + format) + `mypy`, `pytest-homeassistant-custom-component` pinned per HA
-   version (`requirements/min.txt` = HA 2025.8, `requirements_test.txt` = stable, bumped by Dependabot),
+   version (`requirements/min.txt` = HA 2025.8, `requirements_test.txt` = stable, bumped by hand; Dependabot watches only GitHub Actions since 2026-12-06),
    and a `Makefile` (`make test`, `make test-min`, `make format`, `make release-beta V=…`). Everything runs in
    Docker, so no local Python is needed. ✅
    - **Cross-version rule:** anything that differs between HA versions goes through `compat.py`. So far:

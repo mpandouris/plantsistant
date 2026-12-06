@@ -1,12 +1,9 @@
 version: 2
 updates:
+  # Only the GitHub Actions used by the workflows. Python test pins are not watched:
+  # requirements/min.txt must stay on the oldest supported HA (Dependabot kept trying
+  # to raise it), and requirements_test.txt is bumped by hand when a new HA is tested.
   - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-  # Bumps requirements_test.txt (current stable HA). requirements/min.txt is not
-  # scanned, so it stays pinned to the minimum supported HA on purpose.
-  - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
