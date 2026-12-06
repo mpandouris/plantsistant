@@ -11,7 +11,7 @@ TEST := scripts/test.sh
 VOLUMES := plantsistant-venv-min plantsistant-venv-stable plantsistant-pip-cache plantsistant-node-modules
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-min test-all lint format shell card card-check release-beta release clean
+.PHONY: help test test-min test-all lint format shell card card-check screenshots release-beta release clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ shell: ## Open a shell in the stable test environment
 
 card: ## Build the dashboard card (www/plantsistant-card.js)
 	@scripts/card.sh build
+
+screenshots: ## README screenshots of the cards (docs/images), from a demo with made-up plants
+	@scripts/screenshots.sh
 
 card-check: ## Type-check the dashboard card
 	@scripts/card.sh typecheck

@@ -1,0 +1,342 @@
+<!doctype html>
+<!--
+  Demo of the Plantsistant cards with made-up plants, for the README screenshots.
+  Served by scripts/screenshots.sh; ?scene= picks what is shown (hero, add, watered,
+  plant, backups). Uses the built card (custom_components/plantsistant/www) and small
+  stand-ins for HA's own elements (ha-card, ha-icon, ha-form).
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Plantsistant demo</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=block"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #111111;
+      }
+      body {
+        font-family: Roboto, system-ui, sans-serif;
+        font-size: 14px;
+        color: #e1e1e1;
+        padding: 16px;
+        box-sizing: border-box;
+        --primary-color: #03a9f4;
+        --text-primary-color: #fff;
+        --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b;
+        --card-background-color: #1c1c1c;
+        --divider-color: rgba(225, 225, 225, 0.12);
+        --success-color: #43a047;
+        --info-color: #039be5;
+        --warning-color: #ffa600;
+        --error-color: #db4437;
+        --disabled-text-color: #6f6f6f;
+      }
+      .row {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      #summary {
+        width: 460px;
+        flex: none;
+      }
+      #main {
+        width: 640px;
+        flex: none;
+      }
+      .field {
+        margin: 12px 0;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        margin-bottom: 4px;
+      }
+      .field .box {
+        border: 1px solid rgba(225, 225, 225, 0.3);
+        border-radius: 4px;
+        padding: 14px 12px;
+        min-height: 18px;
+        color: var(--primary-text-color);
+        background: rgba(255, 255, 255, 0.03);
+      }
+    </style>
+    <script>
+      // stand-ins for Home Assistant's own elements
+      customElements.define(
+        "ha-card",
+        class extends HTMLElement {
+          connectedCallback() {
+            Object.assign(this.style, {
+              display: "block",
+              background: "var(--card-background-color)",
+              borderRadius: "12px",
+              border: "1px solid var(--divider-color)",
+            });
+          }
+        },
+      );
+      const ICONS = new Map();
+      customElements.define(
+        "ha-icon",
+        class extends HTMLElement {
+          static get observedAttributes() {
+            return ["icon"];
+          }
+          connectedCallback() {
+            this.style.display = "inline-flex";
+            this.style.width = this.style.height = "var(--mdc-icon-size, 24px)";
+            this._draw();
+          }
+          attributeChangedCallback() {
+            this._draw();
+          }
+          async _draw() {
+            const name = (this.getAttribute("icon") || "").replace("mdi:", "");
+            if (!name) return;
+            if (!ICONS.has(name)) {
+              ICONS.set(
+                name,
+                fetch(`https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${name}.svg`).then((r) =>
+                  r.ok ? r.text() : "",
+                ),
+              );
+            }
+            const svg = await ICONS.get(name);
+            this.innerHTML = svg.replace(
+              "<svg ",
+              '<svg fill="currentColor" width="100%" height="100%" ',
+            );
+          }
+        },
+      );
+      customElements.define(
+        "ha-form",
+        class extends HTMLElement {
+          set schema(s) {
+            this._schema = s;
+            this._draw();
+          }
+          set data(d) {
+            this._data = d;
+            this._draw();
+          }
+          set computeLabel(f) {
+            this._label = f;
+            this._draw();
+          }
+          set hass(h) {
+            this._hass = h;
+          }
+          _draw() {
+            if (!this._schema || !this._label) return;
+            const fields = this._schema.filter((s) => !s.type);
+            this.innerHTML = fields
+              .map((s) => {
+                let value = (this._data || {})[s.name] ?? "";
+                if (s.selector?.area) value = this._hass?.areas?.[value]?.name ?? value;
+                return `<div style="margin:16px 0 0;position:relative;border:1px solid rgba(225,225,225,.35);border-radius:4px;padding:18px 12px 8px;min-height:22px;background:rgba(255,255,255,.04);color:var(--primary-text-color)"><span style="position:absolute;top:4px;left:12px;font-size:12px;color:var(--secondary-text-color)">${this._label(s)}${s.required ? " *" : ""}</span>${value || "&nbsp;"}</div>`;
+              })
+              .join("");
+          }
+        },
+      );
+    </script>
+    <script type="module" src="../../custom_components/plantsistant/www/plantsistant-card.js"></script>
+  </head>
+  <body>
+    <div class="row">
+      <div id="summary"></div>
+      <div id="main"></div>
+    </div>
+    <script type="module">
+      const scene = new URLSearchParams(location.search).get("scene") || "hero";
+      const now = Date.now();
+      const day = 864e5;
+      const hr = 36e5;
+      const iso = (ms) => new Date(ms).toISOString();
+
+      // --- made-up household --------------------------------------------------------
+      const states = {};
+      const plants = [];
+      const set = (id, state, attributes = {}) =>
+        (states[id] = { entity_id: id, state: String(state), attributes, last_changed: "" });
+      const types = await (await fetch("presets.json")).json();
+      const typeOf = (id) => types.find((t) => t.id === id);
+
+      function plant(id, name, area, typeId, status, readings, x = {}) {
+        const t = typeOf(typeId);
+        const e = {
+          status: `sensor.${id}_status`,
+          mark_watered: `button.${id}_mark_watered`,
+          water_amount: `sensor.${id}_water_amount`,
+          next_watering: `sensor.${id}_next_watering`,
+          last_watered: `sensor.${id}_last_watered`,
+        };
+        const problems = readings
+          .filter(([, , , s]) => s !== "ok")
+          .map(([k, , , s]) => ({ metric: k, status: s }));
+        set(e.status, status, { problems, due_since: x.due_since ?? null });
+        set(e.mark_watered, "unknown");
+        set(e.water_amount, x.amount ?? 200, {
+          unit_of_measurement: "mL",
+          estimate_ml: x.amount ?? 200,
+          learned_from: 0,
+          points_per_100ml: null,
+          target_moisture: null,
+          last_watering: null,
+          ...(x.learn ?? {}),
+        });
+        set(e.next_watering, x.next ? iso(x.next) : "unknown");
+        set(e.last_watered, iso(x.last ?? now - 3 * day), { by: x.by ?? null, source: "user" });
+        const limits = {};
+        const sources = {};
+        for (const [k, v, unit, s] of readings) {
+          e[k] = `sensor.${id}_${k}`;
+          set(e[k], v, { unit_of_measurement: unit, status: s });
+          limits[k] = t?.limits?.[k] ?? {};
+          sources[k] = [`sensor.probe_${id}_${k}`];
+        }
+        plants.push({
+          plant_id: id,
+          name,
+          area_id: area,
+          preset_ref: t ? { key: t.key, version: t.version } : null,
+          sources,
+          limits,
+          watering: { trigger: "sensor_or_interval", every_days: 7, amount_ml: null },
+          pot: { size: "medium" },
+          entities: e,
+          plant_type: t ? { key: t.key, name: t.name, version: t.version, update_available: false } : null,
+          batteries: [],
+        });
+      }
+
+      plant("basil", "Basil", "kitchen", "basil", "needs_water",
+        [["soil_moisture", 31, "%", "low"], ["air_temperature", 21.4, "°C", "ok"]],
+        { due_since: now - 2 * hr, amount: 150,
+          learn: { learned_from: 3, points_per_100ml: 9, target_moisture: 47,
+                   last_watering: { before: 33, after: 48, amount_ml: 150, assumed: false } } });
+      plant("monstera", "Monstera", "living_room", "monstera", "ok",
+        [["soil_moisture", 46, "%", "ok"], ["air_temperature", 21.8, "°C", "ok"], ["air_humidity", 52, "%", "ok"]],
+        { next: now + 4 * day, by: "Sam", amount: 400 });
+      plant("snake", "Snake plant", "living_room", "snake_plant", "ok",
+        [["soil_moisture", 24, "%", "ok"], ["air_temperature", 21.8, "°C", "ok"]],
+        { next: now + 9 * day, by: "Alex", amount: 150 });
+      plant("fern", "Boston fern", "bathroom", "boston_fern", "attention",
+        [["soil_moisture", 61, "%", "ok"], ["air_temperature", 14.2, "°C", "low"], ["air_humidity", 71, "%", "ok"]],
+        { next: now + 2 * day, amount: 300 });
+      plant("pothos", "Pothos", "office", "pothos", "ok",
+        [["soil_moisture", 38, "%", "ok"]],
+        { next: now + 5 * day, by: "Sam", amount: 250 });
+
+      const backups = [
+        { id: "b1", created: iso(now - 25 * 60e3), reason: "manual", plants: plants.map((p) => p.name) },
+        { id: "b2", created: iso(new Date().setHours(3, 0, 0, 0)), reason: "daily", plants: plants.map((p) => p.name) },
+        { id: "b3", created: iso(now - 30 * hr), reason: "update", from_version: "0.1.0", plants: plants.map((p) => p.name) },
+        { id: "b4", created: iso(new Date().setHours(3, 0, 0, 0) - day), reason: "daily", plants: plants.map((p) => p.name) },
+      ];
+      const rp = (plant_id, name, state, area_id, x = {}) => ({
+        plant_id, name, state, area_id, area_missing: false, missing_sensors: [],
+        sensors_in_use: [], dropped: [], type_missing: false, needs_decision: false,
+        default: state === "new" ? "restore" : "skip", ...x,
+      });
+      const review = {
+        backup: backups[1],
+        plants: [
+          rp("monstera", "Monstera", "new", "living_room", {
+            missing_sensors: [{ metric: "soil_moisture", entity_id: "sensor.monstera_soil_moisture" }],
+            dropped: ["sensor.monstera_soil_moisture"], needs_decision: true }),
+          rp("fern", "Boston fern", "changed", "bathroom", { needs_decision: true }),
+          rp("lily", "Peace lily", "new", null, { area_missing: true, needs_decision: true }),
+          rp("basil", "Basil", "same", "kitchen"),
+          rp("snake", "Snake plant", "new", "living_room"),
+          rp("pothos", "Pothos", "same", "office"),
+        ],
+      };
+
+      const areas = Object.fromEntries(
+        [["living_room", "Living room"], ["kitchen", "Kitchen"], ["bathroom", "Bathroom"], ["office", "Office"]]
+          .map(([area_id, name]) => [area_id, { area_id, name }]),
+      );
+      const hass = {
+        states,
+        areas,
+        language: "en",
+        user: { is_admin: true },
+        config: { unit_system: { temperature: "°C" } },
+        entities: { s: { entity_id: "sensor.basil_status", platform: "plantsistant" } },
+        callService: async () => {},
+        callWS: async (m) => {
+          switch (m.type) {
+            case "plantsistant/plants/list": return plants;
+            case "plantsistant/presets/list": return types;
+            case "plantsistant/backups/list": return backups;
+            case "plantsistant/backups/review": return review;
+            default: return null;
+          }
+        },
+      };
+
+      // --- scenes ---------------------------------------------------------------------
+      await customElements.whenDefined("plantsistant-card");
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const add = (tag, where, config = {}) => {
+        const el = document.createElement(tag);
+        el.setConfig({ type: `custom:${tag}`, ...config });
+        el.hass = hass;
+        document.getElementById(where).appendChild(el);
+        return el;
+      };
+
+      const summaryScenes = ["hero", "watered", "plant"];
+      const short = { show_upcoming: false, show_driest: false, show_rooms: false, show_tip: false };
+      const summary = summaryScenes.includes(scene)
+        ? add("plantsistant-summary-card", "summary", scene === "watered" ? short : {})
+        : null;
+      const main = ["hero", "add", "backups"].includes(scene) ? add("plantsistant-card", "main") : null;
+      if (!summary) document.getElementById("summary").remove();
+      if (!main) document.getElementById("main").remove();
+      await wait(300);
+
+      // windows: only the window, not the dimmed card behind it
+      if (scene === "add" || scene === "backups") main.style.opacity = "0";
+      if (scene === "plant") summary.style.opacity = "0";
+
+      if (scene === "watered") {
+        summary.shadowRoot.querySelector("button.water").click();
+      } else if (scene === "plant") {
+        summary._open = "basil";
+        await wait(100);
+        summary.shadowRoot.querySelector("dialog#plant details.m-fold").open = true;
+        summary.shadowRoot.activeElement?.blur();
+      } else if (scene === "add") {
+        main.shadowRoot.querySelector(".head-actions button.primary").click();
+        await wait(300);
+        main._patch({ data: { ...main._wizard.data, area_id: "living_room" } });
+        await wait(50);
+        const search = main.shadowRoot.querySelector("#type-search");
+        search.value = "fern";
+        search.dispatchEvent(new Event("input"));
+        search.blur();
+      } else if (scene === "backups") {
+        main.shadowRoot.querySelector('.head-actions button[aria-label="Backups"]').click();
+        await wait(300);
+        const panel = main.shadowRoot.querySelector("plantsistant-backups");
+        [...panel.shadowRoot.querySelectorAll("button.text")]
+          .find((b) => b.textContent.includes("Restore"))
+          .click();
+      }
+      await document.fonts.ready;
+      await wait(2500);
+      document.body.dataset.ready = "1";
+    </script>
+  </body>
+</html>
